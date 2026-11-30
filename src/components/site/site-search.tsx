@@ -31,6 +31,19 @@ type SearchIndex = {
   articles: Entry[];
 };
 
+function normalizeSearchIndex(raw: Partial<SearchIndex> | null): SearchIndex {
+  if (raw === null || Object(raw) !== raw || Array.isArray(raw)) {
+    throw new Error('The search index payload was malformed.');
+  }
+
+  return {
+    components: Array.isArray(raw.components) ? raw.components : [],
+    templates: Array.isArray(raw.templates) ? raw.templates : [],
+    guides: Array.isArray(raw.guides) ? raw.guides : [],
+    articles: Array.isArray(raw.articles) ? raw.articles : [],
+  };
+}
+
 /** Opens the search from anywhere, such as the desk's menu bar. */
 export const OPEN_SEARCH_EVENT = 'glassy:open-search';
 
@@ -152,8 +165,8 @@ export function SiteSearch() {
 
         return response.json();
       })
-      .then((next: SearchIndex) => {
-        setIndex(next);
+      .then((next: Partial<SearchIndex> | null) => {
+        setIndex(normalizeSearchIndex(next));
         setFailed(false);
       })
       .catch(() => {
@@ -197,7 +210,7 @@ export function SiteSearch() {
 
   const light = preferences.theme === 'light';
 
-  const entries = (group: string, list: Entry[]) =>
+  const entries = (group: string, list: readonly Entry[] = []) =>
     list.map((entry) => (
       <GlassCommandItem
         key={entry.href}
