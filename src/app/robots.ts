@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
       disallow: ['/diagnostics', '/test', '/toggle', '/search-index.json'],
-      other: { 'Content-Signal': 'search=yes, ai-input=no, ai-train=no' },
+      other: { 'Content-Signal': 'search=yes, ai-input=yes, ai-train=yes' },
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

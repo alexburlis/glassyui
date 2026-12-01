@@ -25,7 +25,7 @@ HTML renderer overwrites the header. Keep the HTTP check when updating Next.js,
 and remove the patch when the upstream renderer preserves the header itself.
 
 The free robots response declares the supplied Content Signals:
-`search=yes, ai-input=no, ai-train=no`. Existing crawl exclusions and sitemap
+`search=yes, ai-input=yes, ai-train=yes`. Existing crawl exclusions and sitemap
 remain intact. Signals express preferences; they do not enforce crawler
 behaviour. The private app owns Pro's separate robots response.
 
