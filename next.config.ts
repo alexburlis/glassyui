@@ -11,6 +11,53 @@ if (process.env.NEXT_PUBLIC_SENTRY_DSN && !/^glassyui@[0-9a-f]{40}$/.test(releas
   throw new Error('Sentry requires the exact GlassyUI source commit.');
 }
 
+const isDev = process.env.NODE_ENV === 'development';
+
+const sentryBrowserOrigin = (() => {
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
+
+  if (!dsn) return null;
+
+  try {
+    return new URL(dsn).origin;
+  } catch {
+    throw new Error('NEXT_PUBLIC_SENTRY_DSN must be a valid URL.');
+  }
+})();
+
+const connectSrc = [
+  "'self'",
+  'https://o4510702759706624.ingest.de.sentry.io',
+  ...(sentryBrowserOrigin && sentryBrowserOrigin !== 'https://o4510702759706624.ingest.de.sentry.io'
+    ? [sentryBrowserOrigin]
+    : []),
+].join(' ');
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "frame-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src ${connectSrc}`,
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "media-src 'self' blob:",
+].join('; ');
+
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+];
+
 const nextConfig: NextConfig = {
   // The production image (Dockerfile) runs the traced standalone server.
   output: 'standalone',
@@ -69,7 +116,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/:path*',
-        headers: [{ key: 'Vary', value: 'Accept' }],
+        headers: [{ key: 'Vary', value: 'Accept' }, ...securityHeaders],
       },
       ...(release
         ? [{ source: '/:path*', headers: [{ key: 'X-GlassyUI-Release', value: release }] }]
