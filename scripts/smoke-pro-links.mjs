@@ -23,8 +23,9 @@ const MAIN = main.origin;
 
 const PRO = 'https://pro.glassyui.com';
 
-// Pro's Stripe Payment Link, the same one as the Pro site's own pre-order button.
-const CHECKOUT = 'https://buy.stripe.com/3cI3co4IY9aU20qbBNcZa00?prefilled_promo_code=EARLYBIRD';
+// Pro's Stripe Payment Link, the same one as the Pro site's own pre-order button. The early bird
+// has closed, so it carries no promotion code.
+const CHECKOUT = 'https://buy.stripe.com/3cI3co4IY9aU20qbBNcZa00';
 
 // The home page's templates in their order: the free ones with the pages they lead to, then Pro's
 // first release and its planned templates, each leading to its own place on the Pro site.
@@ -384,7 +385,7 @@ try {
         const card = cards.get(name);
         const slug = name.toLowerCase();
         // The planned templates share the label above them instead.
-        const arrives = PRO_FIRST_RELEASE.includes(name) ? 'Coming November' : null;
+        const arrives = PRO_FIRST_RELEASE.includes(name) ? 'Coming soon' : null;
 
         assert.equal(card.tag, 'A', `${label}: ${name} is one link`);
         assert.equal(card.href, `${PRO}/#${slug}`, `${label}: without script ${name} leads to Pro`);
@@ -616,7 +617,7 @@ try {
         `${label}: the dialog says what pre-ordering Pro gets`,
       );
 
-      const cta = dialog.getByRole('link', { name: 'Pre-order for $99', exact: true });
+      const cta = dialog.getByRole('link', { name: 'Pre-order for $199', exact: true });
 
       assert.equal(
         await cta.getAttribute('href'),
@@ -635,8 +636,8 @@ try {
       );
       assert.equal(
         await dialog.locator('.template-dialog-price').textContent(),
-        '$99Early bird for the first 100, then $199',
-        `${label}: the dialog states the regular price as the price after the early bird`,
+        '$199Paid once',
+        `${label}: the dialog states the price, paid once`,
       );
       assert.equal(
         await dialog.locator('.template-dialog-tax').textContent(),
