@@ -2422,6 +2422,25 @@ async function assertLaunchLinks() {
     assert.equal(response.status, 200, `llms.txt lists ${path}, which must answer`);
   }
 
+  // React Native-only pages carry the same breadcrumb data as the web component pages.
+  const picker = await fetchText('/components/glass-picker');
+
+  const pickerCrumbs = [
+    ...picker.text.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g),
+  ]
+    .map((match) => JSON.parse(match[1]))
+    .find((data) => data['@type'] === 'BreadcrumbList');
+
+  assert.deepEqual(
+    pickerCrumbs?.itemListElement.map((entry) => [entry.position, entry.name, entry.item]),
+    [
+      [1, 'Glassy UI', site],
+      [2, 'Components', `${site}/components`],
+      [3, 'Glass Picker', `${site}/components/glass-picker`],
+    ],
+    'a React Native-only component page carries breadcrumb data',
+  );
+
   const full = await fetchText('/llms-full.txt');
   assert.match(full.type, /^text\/plain/, 'llms-full.txt is plain text');
 

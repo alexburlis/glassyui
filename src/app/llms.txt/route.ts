@@ -1,23 +1,28 @@
 import { componentCategories, componentDocs } from '@/components/docs/component-docs-data';
 import { guides } from '@/components/docs/guide-data';
-import { GITHUB, SITE_URL } from '@/lib/site-links';
+import { getBlogPosts } from '@/lib/blog';
+import { getNativeComponentDoc, nativeComponentDocs } from '@/lib/native-component-docs';
+import { GITHUB, PRO_ORIGIN, SITE_URL } from '@/lib/site-links';
 import { installCommand } from '@/lib/install-command';
 import { FREE_TEMPLATES, freeTemplatePath } from '@/lib/templates';
 
 export const dynamic = 'force-static';
 
+// Blog posts publish on a schedule, so the map refreshes with the sitemap.
+export const revalidate = 900;
+
 /**
  * A map of the site for language models, in the llms.txt layout: a title, a summary and links
- * with a line each. `/llms-full.txt` carries the same pages in full.
+ * with a line each. `/llms-full.txt` carries every component page in full.
  */
-export function GET() {
+export async function GET() {
   const link = (title: string, path: string, note: string) =>
     `- [${title}](${SITE_URL}${path}): ${note}`;
 
   const lines = [
     '# Glassy UI',
     '',
-    `> Glassy UI components for React. ${componentDocs.length} accessible components that bend what sits behind them, installed with the shadcn CLI as source you own. Free and MIT licensed.`,
+    `> Glassy UI components for React. ${componentDocs.length} accessible glass components, installed with the shadcn CLI as source you own. Free and MIT licensed. Every browser draws the same frost, rim and highlights; over live content, Chromium also bends what sits behind them.`,
     '',
     'Glassy UI ships as source through a shadcn-compatible registry. React components need React 19+, Tailwind CSS 4 and a project initialised with shadcn. Glassy UI is in the shadcn registry directory, so @glassyui and @glassyui-native resolve with no registry mapping. Each item includes its shared files and packages.',
     '',
@@ -59,6 +64,27 @@ export function GET() {
 
     lines.push('');
   }
+
+  lines.push(
+    '## React Native only',
+    '',
+    ...nativeComponentDocs.flatMap(({ id }) => {
+      const doc = getNativeComponentDoc(id);
+
+      return doc ? [link(doc.item.title, `/components/${id}`, doc.item.description)] : [];
+    }),
+    '',
+    '## Blog',
+    '',
+    ...(await getBlogPosts()).map((post) =>
+      link(post.title, `/blog/${post.slug}`, post.description),
+    ),
+    '',
+    '## Glassy UI Pro',
+    '',
+    `- [Glassy UI Pro](${PRO_ORIGIN}/): Paid website templates built from Glassy UI, available to pre-order; separate from the free library`,
+    '',
+  );
 
   lines.push(
     '## Optional',
