@@ -1,15 +1,20 @@
+import { PRO_OFFER } from './pro-teaser';
+
 /** Where the site lives and where its source does. Change either here and every link follows. */
 export const SITE_URL = 'https://glassyui.com';
 
 export const PRO_ORIGIN = 'https://pro.glassyui.com';
 
+const PRO_PAYMENT_LINK = 'https://buy.stripe.com/3cI3co4IY9aU20qbBNcZa00';
+
 /**
- * Pro's Stripe Payment Link with the early-bird code filled in: the link behind the Pro site's own
- * pre-order button (`PRO_CHECKOUT_URL` in the private app's `src/lib/pro.ts`). Once the code has
- * been used 100 times, the same link charges the regular price.
+ * Pro's Stripe Payment Link: the link behind the Pro site's own pre-order button
+ * (`PRO_CHECKOUT_URL` in the private app's `src/lib/pro.ts`). It fills in the early-bird code only
+ * while the early bird is open; a closed code would show buyers "This code is invalid".
  */
-export const PRO_CHECKOUT_URL =
-  'https://buy.stripe.com/3cI3co4IY9aU20qbBNcZa00?prefilled_promo_code=EARLYBIRD';
+export const PRO_CHECKOUT_URL = PRO_OFFER.earlyBirdOpen
+  ? `${PRO_PAYMENT_LINK}?prefilled_promo_code=EARLYBIRD`
+  : PRO_PAYMENT_LINK;
 
 export const REPOSITORY = 'https://github.com/alexburlis/glassyui';
 

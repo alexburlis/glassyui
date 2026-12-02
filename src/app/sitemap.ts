@@ -12,7 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
-      lastModified: '2026-10-10',
       changeFrequency: 'monthly',
       priority: 1,
     },

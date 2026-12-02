@@ -146,7 +146,7 @@ export function ReleaseFeedbackProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         aria-label="Release feedback"
       >
-        {feedback.message} Update {feedback.sequence}.
+        {feedback.sequence > 0 ? `${feedback.message} Update ${feedback.sequence}.` : null}
       </p>
     </ReleaseFeedbackContext.Provider>
   );

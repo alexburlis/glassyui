@@ -31,20 +31,25 @@ export type FreeCard =
   | (Card & { slug: FreeTemplateSlug; status: 'soon' });
 
 export interface ProCard extends Card {
-  /** "Coming <month>" for the first release, "Coming soon" for the rest. */
+  /** "Coming <month>" for a dated first release, otherwise "Coming soon". */
   chip: string;
   /** Where the card leads without script or with a modifier key: `${PRO_ORIGIN}/#${slug}`. */
   href: string;
   slug: string;
   status: ProTemplateTeaser['status'];
-  /** The first release's line in the dialog, "First release, estimated <month> <year>". */
+  /** The first release's line in the dialog, with its estimated month when one is set. */
   timing?: string;
 }
 
-const { month, year } = PRO_OFFER.firstRelease;
+const { firstRelease } = PRO_OFFER;
 
 const PRO_STATUS: Record<ProTemplateTeaser['status'], Pick<ProCard, 'chip' | 'timing'>> = {
-  'first-release': { chip: `Coming ${month}`, timing: `First release, estimated ${month} ${year}` },
+  'first-release': firstRelease
+    ? {
+        chip: `Coming ${firstRelease.month}`,
+        timing: `First release, estimated ${firstRelease.month} ${firstRelease.year}`,
+      }
+    : { chip: 'Coming soon', timing: 'First release, coming soon' },
   planned: { chip: 'Coming soon' },
 };
 

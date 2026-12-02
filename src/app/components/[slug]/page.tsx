@@ -97,10 +97,36 @@ export async function generateMetadata({ params }: ComponentPageProps): Promise<
   };
 }
 
+/** The trail every component page describes for search engines: home, Components, the page. */
+function ComponentBreadcrumb({ name, route }: { name: string; route: string }) {
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', item: SITE_URL, name: 'Glassy UI', position: 1 },
+          { '@type': 'ListItem', item: `${SITE_URL}/components`, name: 'Components', position: 2 },
+          { '@type': 'ListItem', item: `${SITE_URL}${route}`, name, position: 3 },
+        ],
+      }}
+    />
+  );
+}
+
 export default async function ComponentPage({ params }: ComponentPageProps) {
   const { slug } = await params;
+  const nativeDoc = getNativeComponentDoc(slug);
 
-  if (getNativeComponentDoc(slug)) return <NativeComponentDoc id={slug} />;
+  if (nativeDoc) {
+    return (
+      <>
+        <ComponentBreadcrumb name={nativeDoc.item.title} route={`/components/${slug}`} />
+        <NativeComponentDoc id={slug} />
+      </>
+    );
+  }
+
   const component = getComponentDoc(slug);
 
   if (!component) {
@@ -120,27 +146,7 @@ export default async function ComponentPage({ params }: ComponentPageProps) {
       current={component.route ?? '/components'}
       toc={component.pageToc}
     >
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', item: SITE_URL, name: 'Glassy UI', position: 1 },
-            {
-              '@type': 'ListItem',
-              item: `${SITE_URL}/components`,
-              name: 'Components',
-              position: 2,
-            },
-            {
-              '@type': 'ListItem',
-              item: `${SITE_URL}${component.route ?? '/components'}`,
-              name: component.name,
-              position: 3,
-            },
-          ],
-        }}
-      />
+      <ComponentBreadcrumb name={component.name} route={component.route ?? '/components'} />
       <article className="docs-component-doc">
         <div className="docs-page-header">
           <p className="docs-eyebrow">

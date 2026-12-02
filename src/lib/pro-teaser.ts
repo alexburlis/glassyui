@@ -1,12 +1,23 @@
+interface ProOffer {
+  readonly earlyBirdCap: number;
+  /** Stripe rejected the early-bird code on 2 December 2026, so checkout charges the regular price. */
+  readonly earlyBirdOpen: boolean;
+  readonly earlyBirdPrice: number;
+  /** The first release's estimated month, or null while no date is set (cards say "Coming soon"). */
+  readonly firstRelease: { readonly month: string; readonly year: number } | null;
+  readonly refundDays: number;
+  readonly regularPrice: number;
+}
+
 /** Public advertising only. Keep the offer and the templates in sync with the private Pro site. */
-export const PRO_OFFER = {
+export const PRO_OFFER: ProOffer = {
   earlyBirdCap: 100,
-  earlyBirdOpen: true,
+  earlyBirdOpen: false,
   earlyBirdPrice: 99,
-  firstRelease: { month: 'November', year: 2026 },
+  firstRelease: null,
   refundDays: 14,
   regularPrice: 199,
-} as const;
+};
 
 export interface ProTemplateTeaser {
   kind: string;
