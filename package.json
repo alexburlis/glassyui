@@ -139,7 +139,7 @@
       "express-rate-limit>ip-address": "10.7.6",
       "eslint-plugin-react-hooks>zod": "4.6.7",
       "knip>zod": "4.6.7",
-      "@sentry/bundler-plugin-core>glob": "14.0.3",
+      "@sentry/bundler-plugin-core>glob": "14.0.6",
       "@sentry/bundler-plugins>glob": "14.0.3",
       "@ts-morph/common>minimatch": "11.0.4",
       "@typescript-eslint/typescript-estree>minimatch": "11.0.4"
