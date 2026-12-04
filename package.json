@@ -23,7 +23,7 @@
     "url": "https://github.com/alexburlis/glassyui/issues"
   },
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "scripts": {
     "test:analytics-consent": "node scripts/test-analytics-consent.mjs",
