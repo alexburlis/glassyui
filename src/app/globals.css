@@ -4494,11 +4494,11 @@ main :focus {
   display: contents;
 }
 
-.template-grid[data-status='planned'] {
+.template-grid[data-group='more'] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* One label for all the planned templates, with a rule running out to the edge. */
+/* One label for all the remaining templates, with a rule running out to the edge. */
 .template-subgroup {
   display: flex;
   align-items: center;
@@ -4751,7 +4751,7 @@ a.template-card:hover .template-card-title {
 }
 
 /* The Pro card's colours, in both themes. Beside the first release it is as tall as their cards,
-   and three of the planned templates fan out of it in glass windows. */
+   and three of the remaining templates fan out of it in glass windows. */
 .template-pro-tile {
   --tile-padding: clamp(20px, 6.2cqi, 24px);
 
@@ -4906,7 +4906,7 @@ a.template-card:hover .template-card-title {
 @media (max-width: 1023px) {
   .template-grid,
   .template-row,
-  .template-grid[data-status='planned'] {
+  .template-grid[data-group='more'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -4948,7 +4948,7 @@ a.template-card:hover .template-card-title {
   /* The padding keeps focus rings and shadows inside the scrolling shelf, which clips them. */
   .template-grid,
   .template-row > .template-grid,
-  .template-grid[data-status='planned'] {
+  .template-grid[data-group='more'] {
     display: flex;
     margin: -8px -24px;
     padding: 8px 24px;
@@ -4964,7 +4964,7 @@ a.template-card:hover .template-card-title {
     scroll-snap-align: start;
   }
 
-  .template-grid[data-status='planned'] > * {
+  .template-grid[data-group='more'] > * {
     flex-basis: 64%;
   }
 
@@ -5095,7 +5095,6 @@ a.template-card:hover .template-card-title {
 /* The library's muted colour rather than the site's secondary grey, which falls short of 4.5:1
    where a dark poster shows through the light glass. */
 .template-dialog-kind,
-.template-dialog-timing,
 .template-dialog-check,
 .template-dialog-terms,
 .template-dialog-tax,
@@ -5135,11 +5134,6 @@ a.template-card:hover .template-card-title {
 .template-dialog-kind {
   margin-top: 6px;
   font-size: 15px;
-  line-height: 1.4;
-}
-
-.template-dialog-timing {
-  font-size: 14px;
   line-height: 1.4;
 }
 

@@ -186,7 +186,7 @@ export function ProCard() {
           )}
         </span>
         <span className="pro-card-action">
-          Pre-order<span aria-hidden> ›</span>
+          Get Pro<span aria-hidden> ›</span>
         </span>
       </span>
     </a>
