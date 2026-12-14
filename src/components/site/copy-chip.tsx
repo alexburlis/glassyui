@@ -1,52 +1,29 @@
 'use client';
 
+import { useCopy } from '@/components/liquid/internal/use-copy';
 import { actionOutcome } from '@/lib/analytics/browser';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 
 type CopyChipProps = {
   command: string;
   label?: string;
 };
 
-type CopyState = 'idle' | 'copied' | 'failed';
-
 /** A one-line command with a button that copies it. If the browser refuses, the text is selected instead. */
 export function CopyChip({ command, label = 'Copy install command' }: CopyChipProps) {
-  const [state, setState] = useState<CopyState>('idle');
+  const { state, copy: copyText } = useCopy();
   const codeRef = useRef<HTMLElement>(null);
-  const timer = useRef(0);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const settle = (next: CopyState) => {
-    setState(next);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState('idle'), 2000);
-  };
 
   const copy = async () => {
     const recordOutcome = actionOutcome({ source: 'hero', action: 'install_copy' });
+    const copied = await copyText(command, codeRef.current);
 
-    try {
-      await navigator.clipboard.writeText(command);
-      recordOutcome('succeeded');
-      settle('copied');
-    } catch {
-      recordOutcome('failed');
-      // Say so, and leave the command selected so it can be copied by hand.
-      const selection = window.getSelection();
-
-      if (codeRef.current && selection) {
-        selection.selectAllChildren(codeRef.current);
-      }
-
-      settle('failed');
-    }
+    recordOutcome(copied ? 'succeeded' : 'failed');
   };
 
   return (
-    <div className="copy-chip" data-state={state}>
+    <div className="copy-chip" data-state={state.status}>
       <code className="copy-chip-command" ref={codeRef}>
         <span aria-hidden className="copy-chip-prompt">
           $
@@ -85,8 +62,8 @@ export function CopyChip({ command, label = 'Copy install command' }: CopyChipPr
         </svg>
       </button>
       <span className="lg-visually-hidden" role="status">
-        {state === 'copied' ? 'Copied to the clipboard.' : null}
-        {state === 'failed' ? 'Could not copy. The command is selected.' : null}
+        {state.status === 'copied' ? 'Copied to the clipboard.' : null}
+        {state.status === 'failed' ? 'Could not copy. The command is selected.' : null}
       </span>
     </div>
   );

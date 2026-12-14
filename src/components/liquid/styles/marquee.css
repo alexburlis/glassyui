@@ -1,0 +1,300 @@
+@layer components {
+  /* The page's one ambient loop. The strip itself is never glass, so its items can be: a mask
+     suits plain logos, and the overlay fade paints the page colour over glass cards instead of
+     taking their backdrop away. */
+  .lg-marquee {
+    --lg-marquee-gap: 88px;
+    --lg-marquee-height: clamp(600px, 84vh, 720px);
+    --lg-marquee-fade-color: var(--lg-bg);
+    --lg-marquee-fade-size: clamp(48px, 10%, 160px);
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    container: lg-marquee / inline-size;
+  }
+
+  .lg-marquee[data-direction='vertical'] {
+    --lg-marquee-fade-size: 136px;
+  }
+
+  .lg-marquee-controls {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .lg-marquee-frame {
+    position: relative;
+    min-width: 0;
+  }
+
+  .lg-marquee-viewport {
+    --lg-marquee-n: var(--lg-marquee-columns-base, 1);
+  }
+
+  /* Clip rather than hide, so focus never scrolls the window: the strip brings a focused item
+     back into view itself. Only the moving axis clips, so card shadows keep their sides. */
+  .lg-marquee[data-direction='horizontal']:not([data-state='static']) .lg-marquee-viewport {
+    overflow-x: clip;
+  }
+
+  .lg-marquee[data-direction='vertical']:not([data-state='static']) .lg-marquee-viewport,
+  .lg-marquee[data-collapsed='true'] .lg-marquee-viewport {
+    overflow-y: clip;
+  }
+
+  @container lg-marquee (min-width: 640px) {
+    .lg-marquee-viewport {
+      --lg-marquee-n: var(--lg-marquee-columns-sm, var(--lg-marquee-columns-base, 1));
+    }
+  }
+
+  @container lg-marquee (min-width: 768px) {
+    .lg-marquee-viewport {
+      --lg-marquee-n: var(
+        --lg-marquee-columns-md,
+        var(--lg-marquee-columns-sm, var(--lg-marquee-columns-base, 1))
+      );
+    }
+  }
+
+  @container lg-marquee (min-width: 1024px) {
+    .lg-marquee-viewport {
+      --lg-marquee-n: var(
+        --lg-marquee-columns-lg,
+        var(
+          --lg-marquee-columns-md,
+          var(--lg-marquee-columns-sm, var(--lg-marquee-columns-base, 1))
+        )
+      );
+    }
+  }
+
+  .lg-marquee-viewport:focus-visible {
+    outline: 2px solid var(--lg-focus-ring);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .lg-marquee-item {
+    min-width: 0;
+  }
+
+  /* Still: a centred, wrapping row of logos, or a masonry wall of cards. */
+  .lg-marquee[data-direction='horizontal'][data-state='static'] .lg-marquee-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem min(var(--lg-marquee-gap), 3.5rem);
+  }
+
+  .lg-marquee[data-direction='vertical'][data-state='static'] .lg-marquee-group {
+    columns: var(--lg-marquee-n);
+    column-gap: var(--lg-marquee-gap);
+  }
+
+  .lg-marquee[data-direction='vertical'][data-state='static'] .lg-marquee-item {
+    break-inside: avoid;
+    padding-bottom: var(--lg-marquee-gap);
+  }
+
+  .lg-marquee[data-collapsed='true'] .lg-marquee-viewport {
+    max-height: var(--lg-marquee-collapsed-height);
+  }
+
+  .lg-marquee-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.75rem;
+  }
+
+  .lg-marquee-more [aria-expanded='true'] .lg-marquee-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Moving: each track holds the real run, then inert copies; the frame loop moves the track by
+     transform only. */
+  .lg-marquee-track,
+  .lg-marquee:not([data-state='static']) .lg-marquee-group {
+    display: flex;
+    gap: var(--lg-marquee-gap);
+  }
+
+  .lg-marquee[data-direction='horizontal']:not([data-state='static']) .lg-marquee-track {
+    width: max-content;
+    align-items: center;
+    will-change: transform;
+  }
+
+  .lg-marquee[data-direction='horizontal'] .lg-marquee-group {
+    flex: none;
+    align-items: center;
+  }
+
+  .lg-marquee[data-direction='vertical']:not([data-state='static']) .lg-marquee-viewport {
+    height: var(--lg-marquee-height);
+  }
+
+  .lg-marquee[data-direction='vertical']:not([data-state='static']) .lg-marquee-list {
+    display: grid;
+    grid-template-columns: repeat(var(--lg-marquee-n), minmax(0, 1fr));
+    gap: var(--lg-marquee-gap);
+    align-items: start;
+  }
+
+  .lg-marquee[data-direction='vertical'] .lg-marquee-track,
+  .lg-marquee[data-direction='vertical']:not([data-state='static']) .lg-marquee-group {
+    flex-direction: column;
+  }
+
+  .lg-marquee[data-direction='vertical']:not([data-state='static']) .lg-marquee-track {
+    will-change: transform;
+  }
+
+  /* Fades. A mask is only for plain content: on glass it would take away the page the glass
+     bends. */
+  .lg-marquee[data-fade='mask'][data-direction='horizontal']:not([data-state='static'])
+    .lg-marquee-viewport {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--lg-marquee-fade-size),
+      #000 calc(100% - var(--lg-marquee-fade-size)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--lg-marquee-fade-size),
+      #000 calc(100% - var(--lg-marquee-fade-size)),
+      transparent
+    );
+  }
+
+  .lg-marquee[data-fade='mask'][data-direction='vertical']:not([data-state='static'])
+    .lg-marquee-viewport {
+    -webkit-mask-image: linear-gradient(
+      transparent,
+      #000 var(--lg-marquee-fade-size),
+      #000 calc(100% - var(--lg-marquee-fade-size)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      transparent,
+      #000 var(--lg-marquee-fade-size),
+      #000 calc(100% - var(--lg-marquee-fade-size)),
+      transparent
+    );
+  }
+
+  .lg-marquee[data-fade='mask'][data-collapsed='true'] .lg-marquee-viewport {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - var(--lg-marquee-fade-size)), transparent);
+    mask-image: linear-gradient(#000 calc(100% - var(--lg-marquee-fade-size)), transparent);
+  }
+
+  .lg-marquee-fade {
+    position: absolute;
+    z-index: 1;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .lg-marquee-fade[data-edge='top'],
+  .lg-marquee-fade[data-edge='bottom'] {
+    inset-inline: 0;
+    height: var(--lg-marquee-fade-size);
+  }
+
+  .lg-marquee-fade[data-edge='left'],
+  .lg-marquee-fade[data-edge='right'] {
+    inset-block: 0;
+    width: var(--lg-marquee-fade-size);
+  }
+
+  .lg-marquee-fade[data-edge='top'] {
+    top: 0;
+    background: linear-gradient(
+      var(--lg-marquee-fade-color),
+      color-mix(in srgb, var(--lg-marquee-fade-color) 70%, transparent) 35%,
+      transparent
+    );
+  }
+
+  .lg-marquee-fade[data-edge='bottom'] {
+    bottom: 0;
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--lg-marquee-fade-color) 70%, transparent) 65%,
+      var(--lg-marquee-fade-color)
+    );
+  }
+
+  .lg-marquee-fade[data-edge='left'] {
+    left: 0;
+    background: linear-gradient(
+      to right,
+      var(--lg-marquee-fade-color),
+      color-mix(in srgb, var(--lg-marquee-fade-color) 70%, transparent) 35%,
+      transparent
+    );
+  }
+
+  .lg-marquee-fade[data-edge='right'] {
+    right: 0;
+    background: linear-gradient(
+      to left,
+      var(--lg-marquee-fade-color),
+      color-mix(in srgb, var(--lg-marquee-fade-color) 70%, transparent) 35%,
+      transparent
+    );
+  }
+
+  .lg-marquee:not([data-state='static']) .lg-marquee-fade,
+  .lg-marquee[data-collapsed='true'] .lg-marquee-fade[data-edge='bottom'] {
+    visibility: visible;
+  }
+
+  /* Before its script decides, a vertical wall is drawn as it will stand, so the page below it
+     holds its place. Where it is going to move, the still grid already fills the moving window,
+     with its fades and pause control and without the button that shows the rest. */
+  .lg-marquee[data-pending] > .lg-marquee-controls {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-lg-reduce-motion='1']) .lg-marquee[data-pending] > .lg-marquee-controls {
+      display: flex;
+    }
+
+    :root:not([data-lg-reduce-motion='1']) .lg-marquee[data-pending] .lg-marquee-viewport {
+      height: var(--lg-marquee-height);
+      max-height: none;
+      overflow-y: clip;
+    }
+
+    :root:not([data-lg-reduce-motion='1']) .lg-marquee[data-pending] .lg-marquee-fade {
+      visibility: visible;
+    }
+
+    :root:not([data-lg-reduce-motion='1']) .lg-marquee[data-pending] > .lg-marquee-more {
+      display: none;
+    }
+  }
+
+  .lg-marquee-icon {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: currentColor;
+  }
+
+  .lg-marquee-chevron {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+    transition: transform 360ms var(--lg-spring);
+  }
+}

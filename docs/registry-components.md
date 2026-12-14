@@ -1,6 +1,6 @@
 # Registry components
 
-The registry exposes 37 source-copy component items and free page templates. The
+The registry exposes 54 source-copy component items and free page templates. The
 shadcn registry directory maps `@glassyui`, so an item installs by name with no
 mapping:
 
@@ -22,6 +22,7 @@ Files:
 - `registry/glassyui/glass-provider.tsx`
 - `registry/glassyui/liquid-filters.tsx`
 - `registry/glassyui/lib/preferences.ts`
+- `registry/glassyui/lib/announcer.tsx`
 - `registry/glassyui/styles/liquid.css`
 
 Package dependencies: none.
@@ -29,8 +30,8 @@ Package dependencies: none.
 Registry dependencies: none.
 
 Purpose: app-level material preferences, reduced-motion/transparency attributes,
-legacy shared SVG filter definitions, and automatic shared CSS activation for
-registry installs.
+legacy shared SVG filter definitions, automatic shared CSS activation for
+registry installs, and the one polite live region that `useAnnounce` writes to.
 
 ### `glass-surface`
 
@@ -215,6 +216,40 @@ Registry dependencies: `@glassyui/glass-panel`.
 Purpose: recessed trigger that opens a slab of glass, with groups, labels and
 separators.
 
+### `glass-copy-field`
+
+Files:
+
+- `registry/glassyui/glass-copy-field.tsx`
+- `registry/glassyui/lib/use-copy.ts`
+- `registry/glassyui/lib/announcer.tsx`
+- `registry/glassyui/styles/copy-field.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-button`.
+
+Purpose: a read-only line with a copy button that confirms in place, for install
+commands, keys, links and codes. The button keeps its width as Copy becomes
+Copied, the result is announced, and when the browser refuses it selects the
+text and names the keys that copy it.
+
+### `glass-store-button`
+
+Files:
+
+- `registry/glassyui/glass-store-button.tsx`
+- `registry/glassyui/styles/store-button.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-button`.
+
+Purpose: a two-line app download link on the glass slab, with original phone
+glyphs rather than store badges. A pair leads with the visitor's own platform
+after hydration, and on a computer `onDesktop` can hand off to a QR code
+instead.
+
 ## Overlays
 
 ### `glass-dialog`
@@ -324,26 +359,33 @@ Purpose: collapsible content sections.
 Files:
 
 - `registry/glassyui/glass-badge.tsx`
+- `registry/glassyui/styles/badge.css`
 
-Package dependencies: `clsx`.
+Package dependencies: `@radix-ui/react-slot`, `clsx`.
 
 Registry dependencies: `@glassyui/glass-provider`.
 
 Purpose: tinted glass label for status, counts and categories, with text held to
-4.5:1 contrast in every tone.
+4.5:1 contrast in every tone. It can carry a haloed or pulsing status dot, a
+shorter label for narrow screens, and render as a link through `asChild`.
 
 ### `glass-progress`
 
 Files:
 
 - `registry/glassyui/glass-progress.tsx`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/progress.css`
 
 Package dependencies: `clsx`.
 
-Registry dependencies: `@glassyui/glass-provider`.
+Registry dependencies: `@glassyui/glass-badge`.
 
 Purpose: glass track with a fill that slides to its value, or holds a short fill
-when the length is unknown.
+when the length is unknown. `variant="ring"` draws a ring with its value or
+children in the middle, tones colour the fill, `completeTone` marks a finished
+value, and the fill can wait to start until it scrolls into view.
 
 ### `glass-spinner`
 
@@ -431,13 +473,16 @@ Purpose: row of app icons on a glass shelf that name themselves on hover.
 Files:
 
 - `registry/glassyui/glass-avatar.tsx`
+- `registry/glassyui/styles/avatar.css`
 
 Package dependencies: `@radix-ui/react-avatar`, `clsx`.
 
 Registry dependencies: `@glassyui/glass-provider`.
 
 Purpose: round photo that falls back to coloured initials, with a presence dot
-and stacked groups; initials keep 4.5:1 contrast on every colour.
+and stacked groups; initials keep 4.5:1 contrast on every colour. A group can
+speak one summary instead of every name, choose which avatar sits on top and fan
+apart on hover.
 
 ### `glass-kbd`
 
@@ -489,6 +534,24 @@ Registry dependencies: `@glassyui/glass-provider`.
 
 Purpose: numbered pages with previous and next, folding long runs into an
 ellipsis.
+
+### `glass-sidebar`
+
+Files:
+
+- `registry/glassyui/glass-sidebar.tsx`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/styles/sidebar.css`
+
+Package dependencies: `@radix-ui/react-slot`, `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`, `@glassyui/glass-sheet`,
+`@glassyui/glass-tooltip`, `@glassyui/glass-badge`, `@glassyui/glass-button`.
+
+Purpose: a glass navigation column for app shells and docs, with grouped items,
+badges, collapsible groups, an icon-only rail with tooltips and roving arrow-key
+focus. Below its `mobileBelow` breakpoint it becomes a bar that opens the same
+items in a Glass Sheet.
 
 ### `glass-lens`
 
@@ -555,6 +618,186 @@ or on mount, `progress` holds a moment, and a new `key` plays it again. Reduced
 motion and reduced transparency show the mark at once; without WebGL2 the mark
 shows without the glass.
 
+## Data
+
+### `glass-animated-number`
+
+Files:
+
+- `registry/glassyui/glass-animated-number.tsx`
+- `registry/glassyui/lib/announcer.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/animated-number.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-provider`.
+
+Purpose: a figure that rolls digit by digit, or counts, to a new value, for
+prices, totals and stats. It can start when it scrolls into view, a hidden copy
+gives screen readers the settled value, and reduced motion shows the value at
+once.
+
+### `glass-line-chart`
+
+Files:
+
+- `registry/glassyui/glass-line-chart.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/line-chart.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`, `@glassyui/glass-badge`.
+
+Purpose: an SVG area line chart with a crosshair and a glass readout. It scrubs
+from the keyboard as a slider, draws itself in once, morphs between ranges, and
+`GlassSparkline` draws the same line as a small live trend.
+
+### `glass-uptime-bar`
+
+Files:
+
+- `registry/glassyui/glass-uptime-bar.tsx`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/uptime-bar.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`.
+
+Purpose: days of availability as a row of bars, each inspected by pointer, touch
+or keyboard with a glass tooltip that names the day, its uptime and any
+incident.
+
+### `glass-data-table`
+
+Files:
+
+- `registry/glassyui/glass-data-table.tsx`
+- `registry/glassyui/lib/announcer.tsx`
+- `registry/glassyui/styles/data-table.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`, `@glassyui/glass-checkbox`,
+`@glassyui/glass-pagination`.
+
+Purpose: a glass table pane with sorting, row selection, pagination, a toolbar
+and row actions, which stacks into cards below its `stackBelow` width. It also
+exports the table parts it is built from, and a new sort is announced.
+
+### `glass-timeline`
+
+Files:
+
+- `registry/glassyui/glass-timeline.tsx`
+- `registry/glassyui/lib/announcer.tsx`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/styles/timeline.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-badge`.
+
+Purpose: a vertical rail of dated entries with toned dots: a changelog with kind
+tags and expandable details, or a compact live feed whose new entries are
+announced.
+
+## Marketing
+
+### `glass-pricing-table`
+
+Files:
+
+- `registry/glassyui/glass-pricing-table.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/styles/pricing-table.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-animated-number`,
+`@glassyui/glass-badge`, `@glassyui/glass-button`, `@glassyui/glass-panel`,
+`@glassyui/glass-segmented-control`.
+
+Purpose: glass plan cards with a billing-period switch, prices that roll between
+periods and a tag that springs to the featured plan. The cards stack below a 760
+px container.
+
+### `glass-comparison-table`
+
+Files:
+
+- `registry/glassyui/glass-comparison-table.tsx`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/comparison-table.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-button`, `@glassyui/glass-panel`,
+`@glassyui/glass-segmented-control`.
+
+Purpose: a plans-by-features table with a glass pane under the featured column
+and folding groups. Below a 760 px container it shows one plan at a time behind
+a segmented picker.
+
+### `glass-bento-grid`
+
+Files:
+
+- `registry/glassyui/glass-bento-grid.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/bento-grid.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`.
+
+Purpose: a grid of glass feature tiles in mixed spans or widget sizes, with
+responsive spans, a tile header and a staggered rise into place that reduced
+motion skips.
+
+### `glass-marquee`
+
+Files:
+
+- `registry/glassyui/glass-marquee.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/marquee.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-button`.
+
+Purpose: a strip of logos or a wall of cards in drifting columns that eases to a
+stop on hover and focus, offers a pause control, stops off screen and stands
+still under reduced motion.
+
+### `glass-quote`
+
+Files:
+
+- `registry/glassyui/glass-quote.tsx`
+- `registry/glassyui/styles/quote.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`, `@glassyui/glass-avatar`,
+`@glassyui/glass-badge`.
+
+Purpose: a testimonial card in glass with an avatar, role and metric, or an
+editorial pull quote with a hanging mark, marked up as a figure with its
+caption.
+
 ## Mockups
 
 ### `glass-laptop`
@@ -609,6 +852,58 @@ Both displays share one accessible description. Reduced motion skips folding and
 view rotation; reduced transparency removes screen reflections. WebGL 2 is
 required. Supply same-origin or CORS-enabled images. The registry contains its
 renderer, with no graphics package, device images or demo captures.
+
+### `glass-app-window`
+
+Files:
+
+- `registry/glassyui/glass-app-window.tsx`
+- `registry/glassyui/styles/app-window.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-panel`.
+
+Purpose: a glass desktop window with an app title bar or a browser bar, for
+framing real product UI. Its body is ordinary content, not a picture.
+
+### `glass-code-window`
+
+Files:
+
+- `registry/glassyui/glass-code-window.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/code-window.css`
+
+Package dependencies: `@radix-ui/react-tabs`, `clsx`.
+
+Registry dependencies: `@glassyui/glass-app-window`,
+`@glassyui/glass-copy-field`, `@glassyui/glass-tabs`.
+
+Purpose: an editor window for code in one or more files, with tabs, line
+numbers, a copy button, built-in colouring and an optional typed-in reveal.
+Rendered on the server or without scripts the code shows whole, and reduced
+motion skips the typing.
+
+### `glass-phone`
+
+Files:
+
+- `registry/glassyui/glass-phone.tsx`
+- `registry/glassyui/lib/liquid-motion.ts`
+- `registry/glassyui/lib/merge-refs.ts`
+- `registry/glassyui/lib/use-in-view.ts`
+- `registry/glassyui/styles/phone.css`
+
+Package dependencies: `clsx`.
+
+Registry dependencies: `@glassyui/glass-provider`.
+
+Purpose: a phone frame with no brand marks whose screen shows live React
+screens, with a push between screens, an optional 3D tilt and a pointer lean.
+Reduced motion drops the push and the lean.
 
 ## Templates
 
@@ -741,5 +1036,5 @@ glass provider's appearance, Reduce Motion and Reduce Transparency preferences.
 
 These are outside v0.1 and do not belong to the current registry:
 
-- data table, calendar, combobox, menu bar, navigation menu
+- calendar, combobox, menu bar, navigation menu
 - the site's desk and window demos and the development diagnostics tools

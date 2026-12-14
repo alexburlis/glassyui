@@ -1,0 +1,283 @@
+@layer components {
+  /* A plans-by-features table. Rows sit on a tinted surface so long lists read easily; one
+     pane with the large lens sits under the featured column, beneath its text. */
+  .lg-compare {
+    --lg-compare-label-width: 34%;
+    --lg-compare-overhang: 0.875rem;
+    --lg-compare-tag-room: 0px;
+    --lg-compare-radius: 1.375rem;
+    --lg-compare-surface: color-mix(in srgb, var(--lg-opaque-surface) 86%, transparent);
+    --lg-compare-head-surface: var(--lg-opaque-surface);
+    --lg-compare-tick-color: currentColor;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    color: var(--lg-foreground);
+    container: lg-compare / inline-size;
+  }
+
+  .lg-compare-picker {
+    display: none;
+    justify-content: center;
+  }
+
+  .lg-compare-picker > .lg-segmented {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .lg-compare-track {
+    position: relative;
+    padding-block: calc(var(--lg-compare-overhang) + var(--lg-compare-tag-room))
+      var(--lg-compare-overhang);
+  }
+
+  .lg-compare-track[data-tagged] {
+    --lg-compare-tag-room: 1rem;
+  }
+
+  /* The surface under the rows, drawn behind the pane. */
+  .lg-compare-track::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--lg-compare-overhang) + var(--lg-compare-tag-room)) 0
+      var(--lg-compare-overhang);
+    border-radius: var(--lg-compare-radius);
+    background: var(--lg-compare-surface);
+    box-shadow:
+      0 0 0 1px var(--lg-border),
+      0 24px 48px -36px rgb(0 0 0 / 0.4);
+  }
+
+  .lg-compare-edge {
+    position: absolute;
+    top: calc(var(--lg-compare-overhang) + var(--lg-compare-tag-room));
+    left: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  /* Spans the featured column from the tag's edge to the bottom of the overhang, and springs
+     to another column by transform. The pane inside it never moves on its own. */
+  .lg-compare-marker {
+    position: absolute;
+    top: var(--lg-compare-tag-room);
+    bottom: 0;
+    left: var(--lg-compare-label-width);
+    z-index: 1;
+    width: calc((100% - var(--lg-compare-label-width)) / var(--lg-compare-count));
+    transform: translateX(calc(100% * var(--lg-compare-index)));
+    transition: transform 520ms var(--lg-spring);
+    pointer-events: none;
+  }
+
+  .lg-compare-marker > .lg-compare-pane {
+    --lg-panel-radius: 1.75rem;
+    position: absolute;
+    inset: 0;
+    padding: 0;
+  }
+
+  .lg-compare-tag {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 3;
+    translate: -50% -50%;
+    white-space: nowrap;
+  }
+
+  .lg-compare-table {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .lg-compare-label-col {
+    width: var(--lg-compare-label-width);
+  }
+
+  .lg-compare-table :is(th, td) {
+    padding: 0.8125rem 1.25rem;
+    border-bottom: 1px solid var(--lg-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .lg-compare-table thead th {
+    padding-block: 1.125rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .lg-compare-table tbody th {
+    color: var(--lg-muted-foreground);
+    font-weight: 600;
+  }
+
+  .lg-compare-table td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lg-compare-table [data-featured] {
+    font-weight: 600;
+  }
+
+  /* The last row of the table, and of the visible groups while folded, has no rule. */
+  .lg-compare-table > :is(tbody, tfoot):last-child > tr:last-child > *,
+  .lg-compare-table:not(:has(tfoot))
+    > tbody:not([hidden]):not(:has(~ tbody:not([hidden])))
+    > tr:last-child
+    > * {
+    border-bottom: 0;
+  }
+
+  /* The group's name may run on over the empty cells beside it. */
+  .lg-compare-table .lg-compare-group > * {
+    padding-top: 1.625rem;
+  }
+
+  .lg-compare-table .lg-compare-group > th {
+    white-space: nowrap;
+    color: var(--lg-foreground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .lg-compare-sub {
+    display: block;
+    color: var(--lg-muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lg-compare-head {
+    margin-top: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .lg-compare-table tfoot td {
+    padding-block: 1.25rem 1.5rem;
+  }
+
+  .lg-compare-tick {
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--lg-compare-tick-color);
+    vertical-align: -0.2em;
+  }
+
+  .lg-compare-dash {
+    color: var(--lg-muted-foreground);
+  }
+
+  /* Sticky header. Its cells cover the rows only once it sticks, so until then the featured
+     header shows the pane behind it. */
+  .lg-compare[data-sticky] .lg-compare-table thead th {
+    position: sticky;
+    top: var(--lg-compare-sticky-top, 0px);
+    z-index: 3;
+  }
+
+  .lg-compare[data-stuck] .lg-compare-table thead th {
+    background: var(--lg-compare-head-surface);
+  }
+
+  /* Groups shown by "Show all rows" rise into place. */
+  .lg-compare-table[data-expanded='true'] > tbody[data-extra] > tr {
+    animation: lg-compare-rise 420ms var(--lg-ease-out) both;
+  }
+
+  @keyframes lg-compare-rise {
+    from {
+      translate: 0 -6px;
+    }
+  }
+
+  .lg-compare-more {
+    display: flex;
+    justify-content: center;
+  }
+
+  .lg-compare-chevron {
+    width: 1rem;
+    height: 1rem;
+    transition: rotate 260ms var(--lg-spring);
+  }
+
+  .lg-compare-more [aria-expanded='true'] .lg-compare-chevron {
+    rotate: 180deg;
+  }
+
+  @container lg-compare (max-width: 760px) {
+    .lg-compare-table :is(th, td) {
+      padding-inline: 0.875rem;
+    }
+
+    /* One plan at a time, chosen with the picker. The pane shows only under the featured
+       plan. */
+    /* A container query styles only descendants, so the narrower split is set on the track. */
+    .lg-compare[data-mobile='picker'] .lg-compare-track {
+      --lg-compare-label-width: 50%;
+    }
+
+    .lg-compare[data-mobile='picker'] > .lg-compare-picker {
+      display: flex;
+    }
+
+    .lg-compare[data-mobile='picker'] [data-col]:not([data-shown]) {
+      display: none;
+    }
+
+    .lg-compare[data-mobile='picker'] .lg-compare-marker {
+      width: calc(100% - var(--lg-compare-label-width));
+      transform: none;
+    }
+
+    .lg-compare[data-mobile='picker'][data-showing-featured='false'] .lg-compare-marker {
+      display: none;
+    }
+
+    /* Or the whole table, scrolled sideways inside its frame. */
+    .lg-compare[data-mobile='scroll'] > .lg-compare-frame {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+
+    .lg-compare[data-mobile='scroll'] .lg-compare-track {
+      min-width: calc(10rem + var(--lg-compare-count) * 9rem);
+    }
+  }
+
+  :root[data-lg-reduce-transparency='1'] .lg-compare {
+    --lg-compare-surface: var(--lg-opaque-surface);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root:not([data-lg-reduce-transparency='0']) .lg-compare {
+      --lg-compare-surface: var(--lg-opaque-surface);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-compare-marker,
+    .lg-compare-chevron {
+      transition: none;
+    }
+
+    .lg-compare-table[data-expanded='true'] > tbody[data-extra] > tr {
+      animation: none;
+    }
+  }
+}

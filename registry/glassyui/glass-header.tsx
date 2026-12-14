@@ -24,6 +24,11 @@ export type GlassHeaderProps = HTMLAttributes<HTMLElement> & {
    * the page scrolls. Fixed headers only.
    */
   condenseOnScroll?: boolean;
+  /**
+   * Narrow headers fold the links into a built-in Menu. Pass false when the page brings its own
+   * menu, such as a sheet opened from `actions`; the links then hide on narrow headers.
+   */
+  menu?: boolean;
   /** Accessible name for the desktop and mobile navigation. */
   navigationLabel?: string;
   /** Fixed above the page by default; static keeps it in the surrounding layout. */
@@ -166,6 +171,7 @@ export const GlassHeader = forwardRef<HTMLElement, GlassHeaderProps>(
       children,
       className,
       condenseOnScroll = false,
+      menu = true,
       navigationLabel = 'Primary',
       position = 'fixed',
       ...rest
@@ -201,34 +207,36 @@ export const GlassHeader = forwardRef<HTMLElement, GlassHeaderProps>(
               <nav aria-label={navigationLabel} className="lg-header-links lg-header-desktop">
                 {children}
               </nav>
-              <details
-                className="lg-header-menu"
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape' && event.currentTarget.open) {
-                    event.preventDefault();
-                    event.currentTarget.open = false;
-                    event.currentTarget.querySelector('summary')?.focus();
-                  }
-                }}
-              >
-                <summary>Menu</summary>
-                <nav
-                  aria-label={navigationLabel}
-                  className="lg-header-links lg-header-menu-links"
-                  onClick={(event) => {
-                    if (event.target instanceof Element && event.target.closest('a[href]')) {
-                      const menu = event.currentTarget.closest('details');
-
-                      if (menu) {
-                        menu.open = false;
-                        menu.querySelector('summary')?.focus();
-                      }
+              {menu ? (
+                <details
+                  className="lg-header-menu"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && event.currentTarget.open) {
+                      event.preventDefault();
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector('summary')?.focus();
                     }
                   }}
                 >
-                  {children}
-                </nav>
-              </details>
+                  <summary>Menu</summary>
+                  <nav
+                    aria-label={navigationLabel}
+                    className="lg-header-links lg-header-menu-links"
+                    onClick={(event) => {
+                      if (event.target instanceof Element && event.target.closest('a[href]')) {
+                        const menu = event.currentTarget.closest('details');
+
+                        if (menu) {
+                          menu.open = false;
+                          menu.querySelector('summary')?.focus();
+                        }
+                      }
+                    }}
+                  >
+                    {children}
+                  </nav>
+                </details>
+              ) : null}
             </>
           ) : null}
           {actions ? <div className="lg-header-actions">{actions}</div> : null}

@@ -1,0 +1,52 @@
+/*
+  Glass Store Button: two lines on the glass slab. Lengths are in ems of the button's size, so the
+  lg slab keeps its 53-pixel height with the glyph at 24 and the second line at 18.
+*/
+
+/* Preserve Tailwind's order even when the button loads before global CSS. */
+@layer properties;
+@layer theme, base, components, utilities;
+
+@layer components {
+  .lg-button.lg-store-button {
+    justify-content: flex-start;
+    gap: 0.68em;
+    padding: 0.55em 1.35em 0.55em 1em;
+    text-align: left;
+  }
+
+  .lg-store-button-glyph {
+    flex: none;
+    width: 1.36em;
+    height: 1.36em;
+  }
+
+  .lg-store-button-glyph[data-custom] {
+    display: inline-flex;
+  }
+
+  .lg-store-button-glyph[data-custom] > :is(svg, img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .lg-store-button-text {
+    display: grid;
+    gap: 0.11em;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  .lg-store-button-eyebrow {
+    font-size: max(11px, 0.68em);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .lg-store-button-label {
+    font-family: var(--lg-store-button-label-font, inherit);
+    font-size: 1.02em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}

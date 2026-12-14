@@ -295,12 +295,12 @@ content only and no switch.
   first, then its dependencies, each with its registry title. Paths are shown
   relative to `components/glassyui/`.
 
-Glass Button, React (10 files; `@radix-ui/react-slot`, `clsx`):
+Glass Button, React (11 files; `@radix-ui/react-slot`, `clsx`):
 
 | Group                                         | Files                                                                                                                                           |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Glass Button                                  | `glass-button.tsx`, `lib/merge-refs.ts`, `lib/refraction-map.ts`, `lib/slab-optics.ts`, `lib/use-refraction-filter.tsx`, `lib/scene-context.ts` |
-| Glass Provider · Shared with other components | `glass-provider.tsx`, `liquid-filters.tsx`, `lib/preferences.ts`, `styles/liquid.css`                                                           |
+| Glass Provider · Shared with other components | `glass-provider.tsx`, `liquid-filters.tsx`, `lib/preferences.ts`, `lib/announcer.tsx`, `styles/liquid.css`                                      |
 
 Glass Button, React Native (8 files; `expo-blur`, `expo-glass-effect`):
 
@@ -310,7 +310,7 @@ Glass Button, React Native (8 files; `expo-blur`, `expo-glass-effect`):
 | Glass Provider · Shared with other components | `glass-provider.tsx`, `lib/preferences.ts`, `lib/tokens.ts`, `lib/use-controllable-state.ts` |
 | Glass Surface · Shared with other components  | `glass-surface.tsx`, `glass-backdrop.tsx`, `lib/material.ts`                                 |
 
-Glass Provider is in the closure of 34 of the 37 web components; every native
+Glass Provider is in the closure of 51 of the 54 web components; every native
 item includes the native provider and 19 include Glass Surface.
 
 ### Styles, provider and aliases
@@ -418,7 +418,7 @@ are 44 px tall.
 | Shown                          | Source                                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | Name, category, description    | `componentDocContent` in `src/components/docs/component-docs-data.ts`                                                          |
-| Hero component count           | `componentDocs.length` (37)                                                                                                    |
+| Hero component count           | `componentDocs.length` (54)                                                                                                    |
 | React closure, files, packages | `getRegistryClosure` over `registry.json`, exposed as `installedFiles` and `installedDependencies`, plus the per-item grouping |
 | Native closure                 | The same resolver over `registry-native.json` (new; `getNativeUsage` lists imports, not the closure)                           |
 | File text                      | The page's own payload in `public/r/` or `public/r/native/`, fetched in Manual                                                 |

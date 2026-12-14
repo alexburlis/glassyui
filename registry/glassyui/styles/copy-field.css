@@ -1,0 +1,310 @@
+@layer components {
+  /* The copy button: the copy glyph turns into a check that pops on the spring, and Copy turns
+     into Copied in the same grid cell, so nothing around it moves. */
+  .lg-copy-button {
+    --lg-copy-done: #33d69f;
+    --lg-copy-icon-size: 16px;
+    --lg-copy-button-size: 44px;
+  }
+
+  [data-lg-theme='light'] .lg-copy-button {
+    --lg-copy-done: #14a874;
+  }
+
+  /* Blue glass keeps its white check. */
+  .lg-copy-button.lg-button--prominent {
+    --lg-copy-done: currentColor;
+  }
+
+  .lg-copy-button.lg-button--sm {
+    --lg-copy-icon-size: 15px;
+    --lg-copy-button-size: 32px;
+  }
+
+  .lg-copy-button.lg-button--lg {
+    --lg-copy-icon-size: 18px;
+    --lg-copy-button-size: 53px;
+  }
+
+  .lg-copy-button[data-icon-only] {
+    flex: none;
+    width: var(--lg-copy-button-size);
+    height: var(--lg-copy-button-size);
+    padding: 0;
+  }
+
+  .lg-copy-glyph,
+  .lg-copy-labels {
+    display: inline-grid;
+  }
+
+  .lg-copy-glyph > *,
+  .lg-copy-labels > * {
+    grid-area: 1 / 1;
+  }
+
+  .lg-copy-labels {
+    justify-items: center;
+  }
+
+  .lg-copy-icon {
+    width: var(--lg-copy-icon-size);
+    height: var(--lg-copy-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+
+  .lg-copy-icon[data-icon='copied'] {
+    color: var(--lg-copy-done);
+    stroke-width: 1.9;
+  }
+
+  .lg-copy-button:not([data-state='copied']) :is([data-icon='copied'], [data-label='copied']),
+  .lg-copy-button[data-state='copied'] :is([data-icon='copy'], [data-label='copy']) {
+    visibility: hidden;
+  }
+
+  .lg-copy-button[data-state='copied'] .lg-copy-icon[data-icon='copied'] {
+    animation: lg-copy-pop 460ms var(--lg-spring);
+  }
+
+  @keyframes lg-copy-pop {
+    from {
+      transform: scale(0.4);
+    }
+
+    to {
+      transform: none;
+    }
+  }
+
+  /* The field: a recessed capsule drawn as a layer behind the line, so the button's glass
+     bends the page and the field rather than sitting inside a filtered ancestor. */
+  .lg-copy-field {
+    --lg-copy-field-height: 48px;
+    --lg-copy-field-inset: 8px;
+    --lg-copy-field-start: 18px;
+    --lg-copy-field-font-size: 14px;
+    --lg-copy-field-radius: 999px;
+    --lg-copy-field-prefix: var(--lg-muted-foreground);
+    --lg-copy-field-mono: var(
+      --font-mono,
+      ui-monospace,
+      'SF Mono',
+      SFMono-Regular,
+      Menlo,
+      Consolas,
+      monospace
+    );
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    color: var(--lg-foreground);
+    font-size: var(--lg-copy-field-font-size);
+  }
+
+  .lg-copy-field[data-size='sm'] {
+    --lg-copy-field-height: 40px;
+    --lg-copy-field-inset: 4px;
+    --lg-copy-field-start: 14px;
+    --lg-copy-field-font-size: 13px;
+  }
+
+  .lg-copy-field[data-size='lg'] {
+    --lg-copy-field-height: 56px;
+    --lg-copy-field-inset: 6px;
+    --lg-copy-field-start: 20px;
+    --lg-copy-field-font-size: 16px;
+  }
+
+  /* The field takes the row; a split button wraps below it and spans the width once the
+     two no longer fit side by side. */
+  .lg-copy-field-box {
+    position: relative;
+    display: flex;
+    flex: 999 1 14rem;
+    min-width: 0;
+    min-height: var(--lg-copy-field-height);
+    align-items: center;
+    gap: 10px;
+    padding: 0 var(--lg-copy-field-start);
+  }
+
+  .lg-copy-field[data-layout='inset'] > .lg-copy-field-box {
+    padding: var(--lg-copy-field-inset) var(--lg-copy-field-inset) var(--lg-copy-field-inset)
+      var(--lg-copy-field-start);
+  }
+
+  .lg-copy-field[data-layout='split'] > .lg-copy-button {
+    flex: 1 0 auto;
+  }
+
+  .lg-copy-field[data-layout='split'] > .lg-copy-button[data-icon-only] {
+    flex: none;
+  }
+
+  .lg-copy-field-box > .lg-copy-field-well {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: auto;
+    padding: 0;
+    border-radius: var(--lg-copy-field-radius);
+    pointer-events: none;
+  }
+
+  .lg-copy-field-box > :not(.lg-copy-field-well, .lg-visually-hidden) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* A focused field fills in, as a text field does. The line is read-only, so it shows no
+     caret; reached by keyboard, it also draws the focus ring on its capsule. */
+  .lg-copy-field-box:has(.lg-copy-field-input:focus) > .lg-copy-field-well {
+    background: var(--lg-control-surface-hover);
+  }
+
+  .lg-copy-field-box:has(.lg-copy-field-input:focus-visible) > .lg-copy-field-well {
+    outline: 2px solid var(--lg-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .lg-copy-field-prefix {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    color: var(--lg-copy-field-prefix);
+    user-select: none;
+  }
+
+  .lg-copy-field-value {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+    cursor: text;
+  }
+
+  /* One line that ends in an ellipsis. Firefox draws none in a field, so the line is drawn as
+     text over the field, which shows its own text to select once it has focus. The field fills
+     the capsule's height, so a tap anywhere along the line lands in it. */
+  .lg-copy-field-line {
+    display: grid;
+    align-self: stretch;
+  }
+
+  .lg-copy-field[data-layout='inset'] .lg-copy-field-line {
+    margin-block: calc(var(--lg-copy-field-inset) * -1);
+  }
+
+  .lg-copy-field-line > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .lg-copy-field-input {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    outline: none;
+    cursor: inherit;
+  }
+
+  .lg-copy-field-input:not(:focus) {
+    opacity: 0;
+  }
+
+  .lg-copy-field-text {
+    align-self: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  .lg-copy-field-input:focus + .lg-copy-field-text {
+    visibility: hidden;
+  }
+
+  /* Wrapped: the whole value on as many lines as it needs, breaking inside a word only when
+     the word is wider than the line. The first line, the prompt and the button share a row,
+     and the capsule keeps the radius of one line. */
+  .lg-copy-field[data-wrap] {
+    --lg-copy-field-radius: calc(var(--lg-copy-field-height) / 2);
+    --lg-copy-field-line: 1.5em;
+  }
+
+  .lg-copy-field[data-wrap] > .lg-copy-field-box {
+    align-items: flex-start;
+  }
+
+  .lg-copy-field[data-wrap] .lg-copy-field-value,
+  .lg-copy-field[data-wrap] .lg-copy-field-prefix {
+    padding-block: calc((var(--lg-copy-field-height) - var(--lg-copy-field-line)) / 2);
+    line-height: var(--lg-copy-field-line);
+  }
+
+  .lg-copy-field[data-wrap][data-layout='inset'] .lg-copy-field-value,
+  .lg-copy-field[data-wrap][data-layout='inset'] .lg-copy-field-prefix {
+    padding-block: calc(
+      (var(--lg-copy-field-height) - var(--lg-copy-field-inset) * 2 - var(--lg-copy-field-line)) / 2
+    );
+  }
+
+  .lg-copy-field[data-wrap] .lg-copy-field-value {
+    display: block;
+    height: auto;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    cursor: auto;
+  }
+
+  .lg-copy-field[data-mono] .lg-copy-field-value,
+  .lg-copy-field[data-mono] .lg-copy-field-prefix {
+    font-family: var(--lg-copy-field-mono);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-copy-button[data-state='copied'] .lg-copy-icon[data-icon='copied'] {
+      animation: none;
+    }
+  }
+
+  [data-lg-reduce-motion='1']
+    .lg-copy-button[data-state='copied']
+    .lg-copy-icon[data-icon='copied'] {
+    animation: none;
+  }
+
+  /* Increased contrast and forced colours keep an outline on the focused line. */
+  @media (prefers-contrast: more) {
+    .lg-copy-field-box:has(.lg-copy-field-input:focus) > .lg-copy-field-well {
+      outline: 2px solid var(--lg-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-copy-field-box:has(.lg-copy-field-input:focus) > .lg-copy-field-well {
+      outline: 2px solid CanvasText;
+      outline-offset: 2px;
+    }
+  }
+}

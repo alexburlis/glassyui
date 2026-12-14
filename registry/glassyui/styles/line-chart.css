@@ -1,0 +1,465 @@
+@layer components {
+  /* A line chart drawn in SVG. The plot holds no glass, so the draw-in may
+     clip it; the readout is the one float, a sibling of the SVG, and moves by
+     transform only. */
+  .lg-line-chart {
+    --lg-line-chart-tone: #3b8cff;
+    --lg-line-chart-quiet: rgb(235 235 245 / 0.42);
+    --lg-line-chart-rule: rgb(118 118 128 / 0.22);
+    --lg-line-chart-baseline: rgb(118 118 128 / 0.42);
+    --lg-line-chart-limit: #ffbd38;
+    --lg-line-chart-limit-ink: #ffd27a;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--lg-line-chart-axis, 2.5rem) minmax(0, 1fr);
+    grid-template-rows: var(--lg-line-chart-height, 13.25rem) 1.5rem;
+    border-radius: 0.625rem;
+    color: var(--lg-foreground);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    container-type: inline-size;
+  }
+
+  .lg-line-chart[data-variant='spark'] {
+    display: block;
+    height: var(--lg-line-chart-height, 5.25rem);
+  }
+
+  [data-lg-theme='light'] .lg-line-chart {
+    --lg-line-chart-tone: #0067d9;
+    --lg-line-chart-quiet: rgb(60 60 67 / 0.4);
+    --lg-line-chart-rule: rgb(118 118 128 / 0.18);
+    --lg-line-chart-baseline: rgb(118 118 128 / 0.36);
+    --lg-line-chart-limit: #e8960c;
+    --lg-line-chart-limit-ink: #824c00;
+  }
+
+  .lg-line-chart[data-tone='neutral'] {
+    --lg-line-chart-tone: #8e8e93;
+  }
+
+  .lg-line-chart[data-tone='green'] {
+    --lg-line-chart-tone: #33d69f;
+  }
+
+  .lg-line-chart[data-tone='orange'] {
+    --lg-line-chart-tone: #ffbd38;
+  }
+
+  .lg-line-chart[data-tone='red'] {
+    --lg-line-chart-tone: #ff5c7a;
+  }
+
+  .lg-line-chart[data-tone='purple'] {
+    --lg-line-chart-tone: #9b80ff;
+  }
+
+  [data-lg-theme='light'] .lg-line-chart[data-tone='green'] {
+    --lg-line-chart-tone: #14a874;
+  }
+
+  [data-lg-theme='light'] .lg-line-chart[data-tone='orange'] {
+    --lg-line-chart-tone: #e8960c;
+  }
+
+  [data-lg-theme='light'] .lg-line-chart[data-tone='red'] {
+    --lg-line-chart-tone: #e8345a;
+  }
+
+  [data-lg-theme='light'] .lg-line-chart[data-tone='purple'] {
+    --lg-line-chart-tone: #6a4cf0;
+  }
+
+  .lg-line-chart[data-interactive] {
+    touch-action: pan-y;
+  }
+
+  .lg-line-chart:focus {
+    outline: none;
+  }
+
+  .lg-line-chart:focus-visible {
+    outline: 2px solid var(--lg-focus-ring);
+    outline-offset: 4px;
+  }
+
+  .lg-line-chart-y,
+  .lg-line-chart-x {
+    position: relative;
+    color: var(--lg-muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .lg-line-chart-y {
+    grid-area: 1 / 1;
+  }
+
+  .lg-line-chart-y-tick {
+    position: absolute;
+    left: 0;
+    top: calc(var(--lg-line-chart-at) * 1%);
+    translate: 0 -50%;
+  }
+
+  .lg-line-chart-plot {
+    position: relative;
+    grid-area: 1 / 2;
+    height: 100%;
+  }
+
+  /* A sideways drag scrubs; an upward or downward one still scrolls the page. */
+  .lg-line-chart[data-interactive] .lg-line-chart-plot {
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+
+  .lg-line-chart-grid {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--lg-line-chart-at) * 1%);
+    height: 1px;
+    background: var(--lg-line-chart-rule);
+    pointer-events: none;
+  }
+
+  .lg-line-chart-grid[data-baseline] {
+    top: auto;
+    bottom: 0;
+    background: var(--lg-line-chart-baseline);
+  }
+
+  .lg-line-chart-threshold {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--lg-line-chart-threshold-y) * 1%);
+    border-top: 1px dashed var(--lg-line-chart-limit);
+    pointer-events: none;
+  }
+
+  .lg-line-chart-threshold-label {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    padding-bottom: 0.125rem;
+    color: var(--lg-line-chart-limit-ink);
+    font-size: 0.65625rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* The clip lets round caps and the newest segment of a live line past the
+     edges. Before the first sighting it closes from the right. */
+  .lg-line-chart-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    clip-path: inset(-6px -3px -6px -6px);
+    transition: clip-path 1100ms var(--lg-ease-out);
+  }
+
+  .lg-line-chart-line,
+  .lg-line-chart-compare {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .lg-line-chart-line {
+    stroke: var(--lg-line-chart-tone);
+    transition: stroke 400ms var(--lg-ease-out);
+  }
+
+  .lg-line-chart[data-variant='spark'] .lg-line-chart-line {
+    stroke-width: 1.8;
+  }
+
+  .lg-line-chart-wash {
+    stop-color: var(--lg-line-chart-tone);
+    stop-opacity: 0.2;
+    transition: stop-color 400ms var(--lg-ease-out);
+  }
+
+  .lg-line-chart-wash + .lg-line-chart-wash {
+    stop-opacity: 0;
+  }
+
+  /* A line in the SVG, not glass, so it may fade. */
+  .lg-line-chart-compare {
+    stroke: var(--lg-line-chart-quiet);
+    opacity: 0;
+    transition: opacity 240ms var(--lg-ease-in);
+  }
+
+  .lg-line-chart[data-compare] .lg-line-chart-compare {
+    opacity: 1;
+    transition: opacity 420ms var(--lg-ease-out);
+  }
+
+  .lg-line-chart-cross {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--lg-line-chart-x) * 1%);
+    width: 1px;
+    background: var(--lg-line-chart-baseline);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .lg-line-chart-dot,
+  .lg-line-chart-end {
+    position: absolute;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: -0.3125rem 0 0 -0.3125rem;
+    border-radius: 9999px;
+    background: var(--lg-line-chart-tone);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-line-chart-tone) 24%, transparent);
+    pointer-events: none;
+  }
+
+  .lg-line-chart-dot {
+    left: calc(var(--lg-line-chart-x) * 1%);
+    top: calc(var(--lg-line-chart-y) * 1%);
+    visibility: hidden;
+  }
+
+  .lg-line-chart-dot[data-series='compare'] {
+    top: calc(var(--lg-line-chart-compare-y) * 1%);
+    background: var(--lg-line-chart-quiet);
+    box-shadow: none;
+  }
+
+  .lg-line-chart[data-active] :is(.lg-line-chart-cross, .lg-line-chart-dot) {
+    visibility: visible;
+  }
+
+  .lg-line-chart-end {
+    left: 100%;
+    top: calc(var(--lg-line-chart-end-y) * 1%);
+    transition:
+      scale 420ms var(--lg-spring) 700ms,
+      background-color 400ms var(--lg-ease-out),
+      box-shadow 400ms var(--lg-ease-out);
+  }
+
+  .lg-line-chart[data-variant='spark'] .lg-line-chart-end {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: -0.25rem 0 0 -0.25rem;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lg-line-chart-tone) 22%, transparent);
+  }
+
+  /* A live head follows each new value as the line slides under it. */
+  .lg-line-chart[data-live] .lg-line-chart-end {
+    transition:
+      top 600ms var(--lg-ease-out),
+      background-color 400ms var(--lg-ease-out),
+      box-shadow 400ms var(--lg-ease-out);
+  }
+
+  .lg-line-chart-end-label {
+    position: absolute;
+    right: 0;
+    top: calc(var(--lg-line-chart-end-y) * 1%);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--lg-overlay-surface);
+    font-size: 0.71875rem;
+    font-weight: 500;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    translate: 0 calc(-100% - 0.625rem);
+    transform-origin: 100% 100%;
+    transition: scale 420ms var(--lg-spring) 740ms;
+  }
+
+  .lg-line-chart[data-active] :is(.lg-line-chart-end, .lg-line-chart-end-label) {
+    visibility: hidden;
+  }
+
+  /* The readout grows from the crosshair's side and leaves on a short ease-in. */
+  .lg-line-chart-readout.lg-tooltip-content {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    min-width: 9.25rem;
+    padding: 0.625rem 0.75rem;
+    pointer-events: none;
+    translate: var(--lg-line-chart-readout-x, 0) var(--lg-line-chart-readout-y, 0);
+    transform-origin: var(--lg-line-chart-readout-origin, 0%) 50%;
+    scale: 0.94;
+    visibility: hidden;
+    transition:
+      scale 140ms var(--lg-ease-in),
+      visibility 0s linear 140ms;
+  }
+
+  .lg-line-chart[data-active] .lg-line-chart-readout.lg-tooltip-content {
+    scale: 1;
+    visibility: visible;
+    transition:
+      scale 300ms var(--lg-spring),
+      visibility 0s;
+  }
+
+  .lg-line-chart-readout-title {
+    margin: 0 0 0.375rem;
+    color: var(--lg-muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    font-weight: 500;
+  }
+
+  .lg-line-chart-readout-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--lg-muted-foreground);
+    white-space: nowrap;
+  }
+
+  .lg-line-chart-readout-row + .lg-line-chart-readout-row {
+    margin-top: 0.1875rem;
+  }
+
+  .lg-line-chart-readout-row strong {
+    color: var(--lg-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lg-line-chart-key {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
+    background: var(--lg-line-chart-tone);
+  }
+
+  .lg-line-chart-readout-row[data-series='compare'] .lg-line-chart-key {
+    background: var(--lg-line-chart-quiet);
+  }
+
+  .lg-line-chart-x {
+    grid-area: 2 / 2;
+  }
+
+  .lg-line-chart-x-tick {
+    position: absolute;
+    top: 0.5625rem;
+    left: calc(var(--lg-line-chart-at) * 1%);
+    translate: -50% 0;
+    animation: lg-line-chart-tick-in 420ms var(--lg-ease-out) both;
+  }
+
+  .lg-line-chart-x-tick[data-edge='start'] {
+    translate: 0 0;
+  }
+
+  .lg-line-chart-x-tick[data-edge='end'] {
+    translate: -100% 0;
+  }
+
+  @keyframes lg-line-chart-tick-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.25rem);
+    }
+  }
+
+  @container (max-width: 30rem) {
+    .lg-line-chart-x-tick[data-minor] {
+      display: none;
+    }
+  }
+
+  /* Only a page that will run the observer hides the line before it is
+     seen; without scripting, or with reduced motion, it is simply there. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .lg-line-chart[data-draw-in]:not([data-arrived]) .lg-line-chart-svg {
+      clip-path: inset(-6px 100% -6px -6px);
+    }
+
+    .lg-line-chart[data-draw-in]:not([data-arrived])
+      :is(.lg-line-chart-end, .lg-line-chart-end-label) {
+      scale: 0;
+    }
+  }
+
+  [data-lg-reduce-motion='1'] .lg-line-chart[data-draw-in] .lg-line-chart-svg {
+    clip-path: inset(-6px -3px -6px -6px) !important;
+  }
+
+  [data-lg-reduce-motion='1']
+    .lg-line-chart[data-draw-in]
+    :is(.lg-line-chart-end, .lg-line-chart-end-label) {
+    scale: 1 !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-line-chart
+      :is(
+        .lg-line-chart-svg,
+        .lg-line-chart-line,
+        .lg-line-chart-wash,
+        .lg-line-chart-compare,
+        .lg-line-chart-end,
+        .lg-line-chart-end-label,
+        .lg-line-chart-readout,
+        .lg-line-chart-x-tick
+      ) {
+      animation: none !important;
+      transition-duration: 0ms !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-line-chart-svg,
+    .lg-line-chart-dot,
+    .lg-line-chart-end,
+    .lg-line-chart-key {
+      forced-color-adjust: none;
+    }
+
+    .lg-line-chart-line {
+      stroke: CanvasText;
+    }
+
+    .lg-line-chart-compare {
+      stroke: GrayText;
+    }
+
+    .lg-line-chart-wash {
+      stop-color: Canvas;
+    }
+
+    .lg-line-chart-dot,
+    .lg-line-chart-end,
+    .lg-line-chart-key {
+      background: Highlight;
+      box-shadow: none;
+    }
+
+    .lg-line-chart-cross {
+      background: CanvasText;
+    }
+  }
+}

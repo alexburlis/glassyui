@@ -1,6 +1,6 @@
 # Registry installation
 
-Glassy UI is a shadcn-compatible source registry with 37 components. It installs
+Glassy UI is a shadcn-compatible source registry with 54 components. It installs
 component source into a consumer app; it is not a Glassy UI runtime package.
 
 ## Hosted registry
@@ -119,6 +119,22 @@ preference-guard and dialog/menu/sheet checks.
 - `glass-logo-reveal`
 - `glass-laptop`
 - `glass-phone-duo`
+- `glass-animated-number`
+- `glass-copy-field`
+- `glass-store-button`
+- `glass-sidebar`
+- `glass-timeline`
+- `glass-line-chart`
+- `glass-uptime-bar`
+- `glass-data-table`
+- `glass-pricing-table`
+- `glass-comparison-table`
+- `glass-bento-grid`
+- `glass-marquee`
+- `glass-quote`
+- `glass-app-window`
+- `glass-code-window`
+- `glass-phone`
 - `glass-checkbox`
 - `glass-radio-group`
 - `glass-textarea`

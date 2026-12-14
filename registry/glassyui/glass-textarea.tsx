@@ -11,6 +11,8 @@ export interface GlassTextareaProps extends React.TextareaHTMLAttributes<HTMLTex
   label?: string;
   /** The most rows an auto-resizing textarea grows to. Defaults to 8. */
   maxRows?: number;
+  /** Added to the element around the label, field and hint. className styles the field. */
+  wrapperClassName?: string;
 }
 
 const pixels = (value: string) => Number.parseFloat(value) || 0;
@@ -30,6 +32,7 @@ export const GlassTextarea = forwardRef<HTMLTextAreaElement, GlassTextareaProps>
       maxRows = 8,
       onInput,
       rows = 3,
+      wrapperClassName,
       'aria-describedby': describedBy,
       ...props
     },
@@ -84,12 +87,9 @@ export const GlassTextarea = forwardRef<HTMLTextAreaElement, GlassTextareaProps>
     }, [autoResize, fit, props.value]);
 
     return (
-      <div className="flex w-full flex-col gap-2 text-sm text-[var(--lg-muted-foreground)]">
+      <span className={clsx('lg-field', wrapperClassName)}>
         {label ? (
-          <label
-            htmlFor={textareaId}
-            className="font-medium text-[var(--lg-muted-foreground)] select-none"
-          >
+          <label htmlFor={textareaId} className="lg-field-label">
             {label}
           </label>
         ) : null}
@@ -108,11 +108,11 @@ export const GlassTextarea = forwardRef<HTMLTextAreaElement, GlassTextareaProps>
           }}
         />
         {hint ? (
-          <span id={hintId} className="text-xs text-[var(--lg-muted-foreground)]">
+          <span id={hintId} className="lg-field-hint">
             {hint}
           </span>
         ) : null}
-      </div>
+      </span>
     );
   },
 );

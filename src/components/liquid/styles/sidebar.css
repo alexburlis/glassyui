@@ -1,0 +1,406 @@
+@layer components {
+  /* A glass column of navigation. The pane is the only glass besides badges; items
+     highlight with paint, never with another layer of glass. */
+  .lg-sidebar,
+  .lg-sidebar-sheet {
+    --lg-sidebar-hover: rgb(255 255 255 / 0.07);
+    --lg-sidebar-current: rgb(255 255 255 / 0.14);
+    --lg-sidebar-current-edge:
+      inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    --lg-sidebar-rule: color-mix(in srgb, var(--lg-foreground) 10%, transparent);
+    --lg-sidebar-item-height: 2.25rem;
+  }
+
+  [data-lg-theme='light'] :is(.lg-sidebar, .lg-sidebar-sheet) {
+    --lg-sidebar-hover: rgb(0 0 0 / 0.045);
+    --lg-sidebar-current: rgb(0 0 0 / 0.07);
+    --lg-sidebar-current-edge:
+      inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(0 0 0 / 0.05);
+  }
+
+  /* Doubled up to outrank the panel's own radius and padding, which load in the same layer. */
+  .lg-glass-surface.lg-sidebar {
+    --lg-panel-radius: 1.5rem;
+    --lg-sidebar-width: 16rem;
+    --lg-sidebar-rail-width: 4rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    width: var(--lg-sidebar-width);
+    min-height: 0;
+    padding: 0.75rem;
+  }
+
+  .lg-sidebar[data-rail] {
+    width: var(--lg-sidebar-rail-width);
+  }
+
+  .lg-sidebar-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.375rem;
+  }
+
+  .lg-sidebar-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.625rem 0.375rem 0.125rem;
+    border-top: 1px solid var(--lg-sidebar-rule);
+  }
+
+  /* The list scrolls on its own; its inline padding keeps focus rings inside the
+     scroll box. */
+  .lg-sidebar-nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 0;
+    margin-inline: -0.25rem;
+    padding: 0.125rem 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .lg-sidebar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .lg-sidebar-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 1.75rem;
+    margin: 0;
+    padding: 0 0.625rem;
+    color: var(--lg-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: start;
+  }
+
+  button.lg-sidebar-heading {
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button.lg-sidebar-heading:hover {
+    color: var(--lg-foreground);
+  }
+
+  .lg-sidebar-heading-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lg-sidebar-chevron {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    transition: transform 360ms var(--lg-spring);
+  }
+
+  .lg-sidebar-group[data-state='closed'] .lg-sidebar-chevron {
+    transform: rotate(-90deg);
+  }
+
+  [dir='rtl'] .lg-sidebar-group[data-state='closed'] .lg-sidebar-chevron {
+    transform: rotate(90deg);
+  }
+
+  .lg-sidebar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lg-sidebar-list[hidden] {
+    display: none;
+  }
+
+  .lg-sidebar-entry {
+    display: flex;
+    min-width: 0;
+  }
+
+  .lg-sidebar-item,
+  .lg-sidebar-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    box-sizing: border-box;
+    min-height: var(--lg-sidebar-item-height);
+    padding: 0 0.625rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--lg-foreground);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    text-align: start;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease;
+  }
+
+  .lg-sidebar-item {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .lg-sidebar-item:hover,
+  .lg-sidebar-toggle:hover {
+    background: var(--lg-sidebar-hover);
+  }
+
+  .lg-sidebar-item[aria-current]:not([aria-current='false']) {
+    background: var(--lg-sidebar-current);
+    box-shadow: var(--lg-sidebar-current-edge);
+    font-weight: 600;
+  }
+
+  :is(.lg-sidebar-item, .lg-sidebar-toggle, button.lg-sidebar-heading):focus-visible {
+    outline: 2px solid var(--lg-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .lg-sidebar-icon {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--lg-muted-foreground);
+  }
+
+  .lg-sidebar-item[aria-current]:not([aria-current='false']) > .lg-sidebar-icon {
+    color: var(--lg-foreground);
+  }
+
+  .lg-sidebar-icon > svg,
+  .lg-sidebar-glyph {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .lg-sidebar-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lg-sidebar-badge {
+    flex: none;
+  }
+
+  .lg-sidebar-toggle {
+    flex: none;
+    align-self: flex-start;
+    justify-content: center;
+    width: var(--lg-sidebar-item-height);
+    padding: 0;
+    color: var(--lg-muted-foreground);
+  }
+
+  .lg-sidebar > .lg-sidebar-menu-button {
+    display: none;
+  }
+
+  /* Rail: icons only. Headings give way to rules between groups, labels and badges
+     stay for assistive technology, and a dot on the icon stands in for a badge. */
+  .lg-sidebar[data-rail] .lg-sidebar-heading {
+    display: none;
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-group + .lg-sidebar-group {
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--lg-sidebar-rule);
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-nav {
+    gap: 0.875rem;
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-entry {
+    justify-content: center;
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-item {
+    flex: none;
+    justify-content: center;
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+  }
+
+  .lg-sidebar[data-rail] :is(.lg-sidebar-label, .lg-sidebar-badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-item:has(> .lg-sidebar-badge) > .lg-sidebar-icon::after {
+    content: '';
+    position: absolute;
+    top: -0.125rem;
+    right: -0.1875rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 9999px;
+    background: var(--lg-accent);
+    box-shadow: 0 0 0 2px var(--lg-sidebar-dot-ring, var(--lg-opaque-surface));
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-toggle {
+    align-self: center;
+  }
+
+  .lg-sidebar[data-rail] .lg-sidebar-toggle > .lg-sidebar-glyph {
+    transform: scaleX(-1);
+  }
+
+  /* The mobile sheet: the same header, list and footer, always with labels. */
+  .lg-sheet-content.lg-sidebar-sheet {
+    gap: 0.75rem;
+    padding: 1rem 0.75rem 0.75rem;
+  }
+
+  .lg-sidebar-sheet > .lg-sidebar-header {
+    padding-inline-end: 3rem;
+  }
+
+  @media (width < 40rem) {
+    .lg-sidebar[data-mobile-below='sm'] {
+      --lg-panel-radius: 1.25rem;
+
+      flex-direction: row;
+      align-items: center;
+      width: auto;
+      padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+    }
+
+    .lg-sidebar[data-mobile-below='sm']
+      > :is(.lg-sidebar-nav, .lg-sidebar-toggle, .lg-sidebar-footer) {
+      display: none;
+    }
+
+    .lg-sidebar[data-mobile-below='sm'] > .lg-sidebar-header {
+      flex: 1 1 auto;
+    }
+
+    .lg-sidebar[data-mobile-below='sm'] > .lg-sidebar-menu-button {
+      display: inline-flex;
+      margin-inline-start: auto;
+    }
+  }
+
+  @media (width < 48rem) {
+    .lg-sidebar[data-mobile-below='md'] {
+      --lg-panel-radius: 1.25rem;
+
+      flex-direction: row;
+      align-items: center;
+      width: auto;
+      padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+    }
+
+    .lg-sidebar[data-mobile-below='md']
+      > :is(.lg-sidebar-nav, .lg-sidebar-toggle, .lg-sidebar-footer) {
+      display: none;
+    }
+
+    .lg-sidebar[data-mobile-below='md'] > .lg-sidebar-header {
+      flex: 1 1 auto;
+    }
+
+    .lg-sidebar[data-mobile-below='md'] > .lg-sidebar-menu-button {
+      display: inline-flex;
+      margin-inline-start: auto;
+    }
+  }
+
+  @media (width < 64rem) {
+    .lg-sidebar[data-mobile-below='lg'] {
+      --lg-panel-radius: 1.25rem;
+
+      flex-direction: row;
+      align-items: center;
+      width: auto;
+      padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+    }
+
+    .lg-sidebar[data-mobile-below='lg']
+      > :is(.lg-sidebar-nav, .lg-sidebar-toggle, .lg-sidebar-footer) {
+      display: none;
+    }
+
+    .lg-sidebar[data-mobile-below='lg'] > .lg-sidebar-header {
+      flex: 1 1 auto;
+    }
+
+    .lg-sidebar[data-mobile-below='lg'] > .lg-sidebar-menu-button {
+      display: inline-flex;
+      margin-inline-start: auto;
+    }
+  }
+
+  [data-lg-reduce-motion='1'] :is(.lg-sidebar-chevron, .lg-sidebar-item, .lg-sidebar-toggle) {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-sidebar-chevron,
+    .lg-sidebar-item,
+    .lg-sidebar-toggle {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-sidebar-item[aria-current]:not([aria-current='false']) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    .lg-sidebar[data-rail] .lg-sidebar-item:has(> .lg-sidebar-badge) > .lg-sidebar-icon::after {
+      background: CanvasText;
+    }
+  }
+}

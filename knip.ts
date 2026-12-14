@@ -19,6 +19,8 @@ const config: KnipConfig = {
     // These exports are the documented source-copy API, not private app code.
     'src/components/liquid/*.tsx': [...publicExports],
     'src/components/liquid/index.ts': [...publicExports],
+    // Mirrors registry/glassyui/lib/use-copy.ts, whose CopyShortcut type is install API.
+    'src/components/liquid/internal/use-copy.ts': ['types'],
     'src/lib/liquid/preferences.ts': [...publicExports],
     'src/components/examples/*.tsx': [...publicExports],
     ...Object.fromEntries(webEntries.map((path) => [path, [...publicExports]])),

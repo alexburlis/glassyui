@@ -67,13 +67,13 @@ export const GlassDockItem = forwardRef<HTMLButtonElement, GlassDockItemProps>(
 
 GlassDockItem.displayName = 'GlassDockItem';
 
+// The dock is not a toolbar, so a separator role would only be read out between its icons.
 export const GlassDockSeparator = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, forwardedRef) => (
     <div
       ref={forwardedRef}
-      aria-orientation="vertical"
+      aria-hidden
       className={clsx('lg-dock-separator', className)}
-      role="separator"
       {...props}
     />
   ),

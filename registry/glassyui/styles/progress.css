@@ -1,0 +1,223 @@
+@layer components {
+  /* Tones follow the badge palette. The bar keeps the accent until a tone is
+     set; the ring reads the same colour. */
+  .lg-progress {
+    --lg-progress-tone: var(--lg-accent);
+  }
+
+  .lg-progress[data-tone='neutral'] {
+    --lg-progress-tone: #8e8e93;
+  }
+
+  .lg-progress[data-tone='green'] {
+    --lg-progress-tone: #33d69f;
+  }
+
+  .lg-progress[data-tone='orange'] {
+    --lg-progress-tone: #ffbd38;
+  }
+
+  .lg-progress[data-tone='red'] {
+    --lg-progress-tone: #ff5c7a;
+  }
+
+  .lg-progress[data-tone='purple'] {
+    --lg-progress-tone: #9b80ff;
+  }
+
+  [data-lg-theme='light'] .lg-progress[data-tone='green'] {
+    --lg-progress-tone: #14a874;
+  }
+
+  [data-lg-theme='light'] .lg-progress[data-tone='orange'] {
+    --lg-progress-tone: #e8960c;
+  }
+
+  [data-lg-theme='light'] .lg-progress[data-tone='red'] {
+    --lg-progress-tone: #e8345a;
+  }
+
+  [data-lg-theme='light'] .lg-progress[data-tone='purple'] {
+    --lg-progress-tone: #6a4cf0;
+  }
+
+  .lg-progress[data-tone] .lg-progress-fill {
+    background-color: var(--lg-progress-tone);
+    transition:
+      translate 640ms var(--lg-ease-out),
+      background-color 320ms var(--lg-ease-out);
+  }
+
+  /* The ring: the progressbar and its centre share one grid cell, with the
+     label underneath. */
+  .lg-progress[data-variant='ring'] {
+    display: inline-grid;
+    grid-template-areas: 'ring' 'label';
+    justify-items: center;
+    width: auto;
+  }
+
+  .lg-progress-ring,
+  .lg-progress-ring-centre {
+    grid-area: ring;
+  }
+
+  .lg-progress-ring {
+    width: var(--lg-progress-diameter);
+    height: var(--lg-progress-diameter);
+  }
+
+  .lg-progress-ring-svg {
+    display: block;
+    overflow: visible;
+    rotate: -90deg;
+  }
+
+  .lg-progress-ring-track {
+    fill: none;
+    stroke: var(--lg-track);
+  }
+
+  /* --lg-progress-ring-stroke takes a paint such as a gradient's url(); a
+     timer sets --lg-progress-duration: 1s and --lg-progress-easing: linear.
+     The offset's calc() ends in px because Firefox rejects a unitless one;
+     px are user units here, so pathLength still scales them. */
+  .lg-progress-ring-fill {
+    fill: none;
+    stroke: var(--lg-progress-ring-stroke, var(--lg-progress-tone));
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc((100 - var(--lg-progress, 0)) * 1px);
+    transition:
+      stroke-dashoffset var(--lg-progress-duration, 300ms)
+        var(--lg-progress-easing, var(--lg-ease-out)),
+      stroke 320ms var(--lg-ease-out);
+  }
+
+  .lg-progress-ring-centre {
+    display: grid;
+    place-items: center;
+    max-width: calc(var(--lg-progress-diameter) * 0.72);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .lg-progress-ring-value {
+    font-size: max(0.75rem, calc(var(--lg-progress-diameter) * 0.24));
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .lg-progress-ring-value small {
+    margin-left: 0.05em;
+    color: var(--lg-muted-foreground);
+    font-size: 0.46em;
+    letter-spacing: 0;
+  }
+
+  .lg-progress-ring-label {
+    grid-area: label;
+    text-align: center;
+  }
+
+  /* Unknown length: a quarter arc turns, stepped like the bar's sweep. */
+  .lg-progress[data-variant='ring'][data-state='indeterminate'] .lg-progress-ring-fill {
+    stroke-dashoffset: 74;
+    transition: none;
+  }
+
+  .lg-progress[data-variant='ring'][data-state='indeterminate'] .lg-progress-ring-svg {
+    animation: lg-progress-ring-turn 1.2s steps(36) infinite;
+  }
+
+  @keyframes lg-progress-ring-turn {
+    from {
+      rotate: -90deg;
+    }
+
+    to {
+      rotate: 270deg;
+    }
+  }
+
+  /* start="mount" fills from empty as the progress first paints, without
+     waiting for JavaScript; start="in-view" holds the same fill until it is
+     first on screen. Later values use the transitions above. */
+  .lg-progress[data-start]:not([data-state='indeterminate']) .lg-progress-fill {
+    animation: lg-progress-bar-in 1200ms var(--lg-ease-out);
+  }
+
+  .lg-progress[data-start]:not([data-state='indeterminate']) .lg-progress-ring-fill {
+    animation: lg-progress-ring-in 1200ms var(--lg-ease-out);
+  }
+
+  @keyframes lg-progress-bar-in {
+    from {
+      translate: -100% 0;
+    }
+  }
+
+  @keyframes lg-progress-ring-in {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+
+  /* Reaching max settles the ring with one small spring, once the fill has
+     arrived. */
+  .lg-progress[data-settle] .lg-progress-ring-svg {
+    animation: lg-progress-ring-settle 640ms var(--lg-ease-out) 260ms;
+  }
+
+  .lg-progress[data-settle='arrival'] .lg-progress-ring-svg {
+    animation-delay: 1000ms;
+  }
+
+  @keyframes lg-progress-ring-settle {
+    40% {
+      scale: 1.05;
+    }
+  }
+
+  /* Only a page that will run the observer waits for it; without scripting
+     the fill plays as the page loads. */
+  @media (scripting: enabled) {
+    .lg-progress[data-start='in-view']:not([data-arrived])
+      :is(.lg-progress-fill, .lg-progress-ring-fill, .lg-progress-ring-svg) {
+      animation-play-state: paused;
+    }
+  }
+
+  [data-lg-reduce-motion='1'] :is(.lg-progress-ring-fill, .lg-progress-ring-svg) {
+    animation: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-progress-ring-fill,
+    .lg-progress-ring-svg {
+      animation-duration: 0ms !important;
+      transition-duration: 0ms !important;
+    }
+
+    .lg-progress[data-start] .lg-progress-fill {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-progress-ring-track,
+    .lg-progress-ring-fill {
+      forced-color-adjust: none;
+    }
+
+    .lg-progress-ring-track {
+      stroke: GrayText;
+    }
+
+    .lg-progress-ring-fill {
+      stroke: Highlight;
+    }
+  }
+}

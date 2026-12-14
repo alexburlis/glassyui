@@ -8,11 +8,22 @@ import { forwardRef, useId } from 'react';
 export interface GlassInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   hint?: string;
+  /** Added to the element around the label, field and hint. className styles the field. */
+  wrapperClassName?: string;
 }
 
 export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
   (
-    { className, id, label, hint, type = 'text', 'aria-describedby': describedBy, ...props },
+    {
+      className,
+      id,
+      label,
+      hint,
+      type = 'text',
+      wrapperClassName,
+      'aria-describedby': describedBy,
+      ...props
+    },
     ref,
   ) => {
     const generatedId = useId();
@@ -21,12 +32,9 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
     const descriptionIds = [describedBy, hint ? hintId : null].filter(Boolean).join(' ');
 
     return (
-      <div className="flex w-full flex-col gap-2 text-sm text-[var(--lg-muted-foreground)]">
+      <span className={clsx('lg-field', wrapperClassName)}>
         {label ? (
-          <label
-            htmlFor={inputId}
-            className="font-medium text-[var(--lg-muted-foreground)] select-none"
-          >
+          <label htmlFor={inputId} className="lg-field-label">
             {label}
           </label>
         ) : null}
@@ -40,11 +48,11 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
           className={clsx('lg-input', className)}
         />
         {hint ? (
-          <span id={hintId} className="text-xs text-[var(--lg-muted-foreground)]">
+          <span id={hintId} className="lg-field-hint">
             {hint}
           </span>
         ) : null}
-      </div>
+      </span>
     );
   },
 );

@@ -3,7 +3,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Command as CommandPrimitive, useCommandState } from 'cmdk';
 import clsx from 'clsx';
-import { forwardRef, useCallback, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { GlassPanel } from './panel';
 
@@ -97,36 +97,94 @@ export type GlassCommandDialogProps = React.ComponentPropsWithoutRef<
   className?: string;
   /** Names the dialog for assistive technology. It is not shown. */
   title?: string;
+  /** Runs as the dialog takes focus. Prevent its default to place focus yourself. */
+  onOpenAutoFocus?: (event: Event) => void;
+  /**
+   * Runs as the dialog hands focus back. Prevent its default to send focus somewhere else, such
+   * as the section a command jumped to.
+   */
+  onCloseAutoFocus?: (event: Event) => void;
 };
+
+const PRESSABLE = 'a[href], button, [role="button"]';
 
 /** A command list in a dialog near the top of the page, the way a launcher opens. */
 export function GlassCommandDialog({
   children,
   className,
+  onCloseAutoFocus,
+  onOpenAutoFocus,
   title = 'Command menu',
   ...props
 }: GlassCommandDialogProps) {
   // A launcher opens from anywhere, often a shortcut, so it hands focus back to whatever had it.
   const openedFrom = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  // Safari doesn't focus a control that is clicked or tapped, so the control the last press
+  // landed on is remembered too. A key press forgets it, so a shortcut follows focus.
+  const pressed = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      pressed.current =
+        event.target instanceof Element ? event.target.closest<HTMLElement>(PRESSABLE) : null;
+    };
+
+    const onKeyDown = () => {
+      pressed.current = null;
+    };
+
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, []);
 
   return (
     <DialogPrimitive.Root {...props}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="lg-dialog-overlay" />
         <DialogPrimitive.Content
+          ref={contentRef}
           aria-describedby={undefined}
           {...radixSlotProps}
           onCloseAutoFocus={(event) => {
-            event.preventDefault();
-
-            // A command that moved focus on, such as a link to a section, keeps it there.
-            if (document.activeElement === document.body) openedFrom.current?.focus();
+            const from = openedFrom.current;
 
             openedFrom.current = null;
+            onCloseAutoFocus?.(event);
+
+            if (event.defaultPrevented) return;
+
+            event.preventDefault();
+
+            // A command may already have moved focus on, such as to the section it opened; that
+            // stays. Otherwise focus returns without scrolling, so a jump the command made holds,
+            // and only to an element still on the page.
+            const focused = document.activeElement;
+
+            const lost =
+              !focused ||
+              focused === document.body ||
+              (contentRef.current?.contains(focused) ?? false);
+
+            if (lost && from?.isConnected) from.focus({ preventScroll: true });
           }}
-          onOpenAutoFocus={() => {
-            openedFrom.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          onOpenAutoFocus={(event) => {
+            const focused = document.activeElement;
+            const control = pressed.current;
+
+            // A pressed control stands in when focus sits on the page or on an ancestor of it.
+            if (control?.isConnected && (!focused || focused.contains(control))) {
+              openedFrom.current = control;
+            } else {
+              openedFrom.current = focused instanceof HTMLElement ? focused : null;
+            }
+
+            onOpenAutoFocus?.(event);
           }}
         >
           <GlassPanel
