@@ -189,7 +189,12 @@ try {
       (count) => document.querySelectorAll('#installation .docs-install-file').length === count,
       payload.files.length,
     );
-    assert.equal(payload.files.length, native ? 11 : 10);
+    assert.equal(payload.files.length, 11);
+    assert.ok(
+      payload.files.some((file) =>
+        file.path.endsWith(native ? '/lib/use-controllable-state.ts' : '/lib/announcer.tsx'),
+      ),
+    );
 
     for (const file of payload.files) {
       const entry = installation.locator(`.docs-install-file[data-target="${file.target}"]`);

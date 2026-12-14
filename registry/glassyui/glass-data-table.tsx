@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { forwardRef, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
@@ -388,6 +388,7 @@ function DataTableRoot<Row>(
   forwardedRef: Ref<HTMLDivElement>,
 ) {
   const announce = useAnnounce();
+  const captionId = useId();
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const knownRef = useRef<ReadonlySet<string> | null>(null);
   const [sort, setSort] = useControllable(sortProp, defaultSort, onSortChange);
@@ -523,7 +524,7 @@ function DataTableRoot<Row>(
         </div>
       ) : null}
       <GlassTable stackBelow={stackBelow}>
-        <caption className={showCaption ? 'lg-table-caption' : 'lg-visually-hidden'}>
+        <caption id={captionId} className={showCaption ? 'lg-table-caption' : 'lg-visually-hidden'}>
           {caption}
         </caption>
         {columns.some((column) => column.width) ? (
@@ -638,7 +639,12 @@ function DataTableRoot<Row>(
         <div className="lg-data-table-footer">
           <div className="lg-data-table-footer-text">{footer}</div>
           {pageCount > 1 ? (
-            <GlassPagination onPageChange={setPage} page={currentPage} pageCount={pageCount} />
+            <GlassPagination
+              aria-labelledby={captionId}
+              onPageChange={setPage}
+              page={currentPage}
+              pageCount={pageCount}
+            />
           ) : null}
         </div>
       ) : null}

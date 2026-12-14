@@ -37,6 +37,9 @@ import {
 } from './glass-tooltip';
 import './styles/sidebar.css';
 
+// Keep the Radix slot when a consumer CLI rewrites JSX attributes for another style.
+const radixSlotProps = { asChild: true };
+
 /** Viewport widths: sm is 40rem, md 48rem and lg 64rem. */
 export type GlassSidebarBreakpoint = 'sm' | 'md' | 'lg';
 
@@ -350,7 +353,7 @@ export const GlassSidebar = forwardRef<HTMLDivElement, GlassSidebarProps>(
         {footer ? <div className="lg-sidebar-footer">{footer}</div> : null}
         {mobileBelow ? (
           <GlassSheet onOpenChange={setSheetOpen} open={sheetOpen}>
-            <GlassSheetTrigger asChild>
+            <GlassSheetTrigger {...radixSlotProps}>
               <GlassButton
                 aria-label={menuLabel}
                 className="lg-sidebar-menu-button"
@@ -565,7 +568,7 @@ export const GlassSidebarItem = forwardRef<HTMLElement, GlassSidebarItemProps>(
       <li className="lg-sidebar-entry">
         {rail ? (
           <GlassTooltip>
-            <GlassTooltipTrigger asChild>{element}</GlassTooltipTrigger>
+            <GlassTooltipTrigger {...radixSlotProps}>{element}</GlassTooltipTrigger>
             <GlassTooltipContent side="right">{label}</GlassTooltipContent>
           </GlassTooltip>
         ) : (

@@ -12,6 +12,9 @@ import { useInView } from './lib/use-in-view';
 import { GlassTabs, GlassTabsList, GlassTabsTrigger } from './glass-tabs';
 import './styles/code-window.css';
 
+// Keep the Radix slot when a consumer CLI rewrites JSX attributes for another style.
+const radixSlotProps = { asChild: true };
+
 /**
  * A token's kind and its text. The window colours keyword, string, number, comment, function,
  * type, property, variable and punctuation; any other kind, such as 'plain', takes the ink.
@@ -594,7 +597,7 @@ export const GlassCodeWindow = forwardRef<HTMLDivElement, GlassCodeWindowProps>(
     );
 
     return tabbed && active ? (
-      <GlassTabs asChild onValueChange={selectFile} value={active.id}>
+      <GlassTabs {...radixSlotProps} onValueChange={selectFile} value={active.id}>
         {editor}
       </GlassTabs>
     ) : (

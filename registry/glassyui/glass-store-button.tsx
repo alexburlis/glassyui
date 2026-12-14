@@ -7,6 +7,9 @@ import { GlassButton } from './glass-button';
 import type { ButtonProps, ButtonVariant } from './glass-button';
 import './styles/store-button.css';
 
+// Keep the Radix slot when a consumer CLI rewrites JSX attributes for another style.
+const radixSlotProps = { asChild: true };
+
 export type GlassStorePlatform = 'ios' | 'android';
 
 /** The visitor's device: a phone of either platform, a computer, or not known yet (the server). */
@@ -142,7 +145,7 @@ export const GlassStoreButton = forwardRef<HTMLAnchorElement, GlassStoreButtonPr
     );
 
     return (
-      <GlassButton asChild lens={lens} size={size} variant={resolved}>
+      <GlassButton {...radixSlotProps} lens={lens} size={size} variant={resolved}>
         <a
           ref={forwardedRef}
           className={clsx('lg-store-button', className)}
