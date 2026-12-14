@@ -152,11 +152,10 @@ token in `src/styles/liquid.css`.
   burgundy.
 - Pro is the one Vermilion card on each page, in both themes, so it reads as the
   way into Pro rather than another component: the Pro card beside the components
-  gallery, and the tile beside Pro's first release in the home page's templates.
+  gallery, and the tile beside the two featured Pro templates on the home page.
   Their copy is white, and the red deepens down each card so the copy keeps 5:1.
   The tile and the Pro dialog are the only places on the home page with a price.
-  Both give the regular price as the price after the early bird and never strike
-  it through: nobody has paid it yet.
+  Both show the current one-time price without a strikethrough.
 - Purple remains an opt-in badge API for consumers; site branding and default
   examples use no purple.
 - The dimmest text keeps 4.5:1 contrast on both the page and its tiles.
@@ -200,27 +199,26 @@ token in `src/styles/liquid.css`.
   out of the stage's lower edge, so most of the page shows and the rest runs on
   past it. A template whose whole page the gallery holds scrolls down it in its
   window under a mouse or pen, and glides back to the top as the pointer leaves;
-  one with only its poster, as the planned Pro templates have, holds still. A
-  phone, which cannot hover, loads only the poster. The templates have their own
-  page, and the home page closes its templates section with the same gallery.
-  Each group's title carries how many templates it holds. The free templates
-  come first. Pro's follow under Coming soon to Pro: the first release, each
-  marked with its month, beside the Pro tile, out of which three planned
-  templates fan in glass windows; then the planned templates under one label,
-  Coming soon, four to a row. On a phone each row is a shelf to swipe through,
-  running out to the screen's edges, so posters stay large and the next card
-  shows. A free card links to its page, except a template that is not out yet,
-  marked Coming soon. A Pro card opens one dialog that sells the pre-order: the
-  poster in the same window, which pages through the whole collection with round
-  glass steps at its sides, the arrow keys or a swipe, crossfading as it goes
-  and counting its place; a strip that switches between the Pro templates; when
-  it ships, the price, the refund promise and one call to action, which opens
-  Pro's checkout itself, with Plus any tax under it as on the Pro site. On a
-  phone the price and the button come before the benefits, and a short phone
-  crops the poster lower, so the dialog opens with the button in view. While
-  open it sits above the analytics prompt. Without script, or with a modifier
-  key, the card links to the Pro site. Pro posters are design previews, and the
-  gallery and the dialog say so.
+  a card with only a poster stays still. Phones load only the poster. The home
+  page and the templates page share a gallery and the same purchase summary.
+  Each group's title counts the cards in that group.
+- Free templates come first. The **Pro template previews** group shows ten
+  designs. Northstar and Tempo sit beside the Pro tile, with three more posters
+  fanned out on the tile. The remaining eight sit under **More Pro templates**,
+  four per row on wide screens. On phones each row scrolls to the screen edges,
+  leaving part of the next card in view.
+- A free card links to its page. A Pro card opens a dialog with the selected
+  preview. Buyers can browse the ten designs with the round glass controls,
+  arrow keys, a swipe or the thumbnail strip. The counter tracks the selected
+  design. The dialog and tile show that the purchase includes all twelve
+  templates. Dashboard and Docs are also included in the buyer library.
+- The dialog shows the one-time price, refund terms and a **Buy Pro** button
+  that opens Stripe checkout. “Plus any tax” sits under the button. On phones
+  the price and button come before the benefits. Short screens crop the poster
+  to keep the button in view. The open dialog sits above the analytics prompt.
+  Without JavaScript, or with a modifier key, each card links directly to the
+  matching design on the Pro site. The gallery and dialog identify the images as
+  design previews.
 - The dock is a quiet glass shelf with space around its icons. Full app artwork
   fills an item; navigation glyphs stay small inside the same generous target.
   Hover and keyboard focus never resize the dock or its neighbours. Nothing is
@@ -372,7 +370,7 @@ redesign of the tokens below.
   code."
 - Say what a thing does, not how good it is. No hype, no exclamation marks.
 - Something not out yet is Coming soon, or Coming with its month. Never narrate
-  what is missing, such as "Planned, no date yet".
+  what is missing.
 - Keep component names, identifiers, URLs, examples and share artwork
   independent of third-party product names. Describe mockups as generic laptops
   or phones. Name platforms and packages when they explain compatibility or

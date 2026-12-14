@@ -280,7 +280,7 @@
 - `node scripts/smoke-pro-links.mjs <base-url> <artifact-directory>` checks
   external Pro redirects, the public gallery teaser, the Pro dialog and its
   checkout link, and legal/footer links.
-  The separate private app owns preorder, checkout, terms and Pro smoke checks.
+  The separate private app owns the buyer library, checkout, terms and Pro smoke checks.
 - `pnpm check:analytics-consent <free-base-url> <artifact-directory>` checks
   free-site consent. Add a separate loopback Pro base URL as the third argument
   for shared-cookie and checkout proof across the actual two applications.

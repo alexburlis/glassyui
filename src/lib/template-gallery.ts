@@ -1,4 +1,4 @@
-import { PRO_TEMPLATE_TEASERS, type ProTemplateTeaser } from '@/lib/pro-teaser';
+import { PRO_OFFER, PRO_TEMPLATE_TEASERS, type ProTemplateTeaser } from '@/lib/pro-teaser';
 import { PRO_ORIGIN } from '@/lib/site-links';
 import TEMPLATE_PAGES from '@/lib/template-pages.json';
 import {
@@ -7,6 +7,8 @@ import {
   type FreeTemplate,
   type FreeTemplateSlug,
 } from '@/lib/templates';
+
+export const TEMPLATE_GALLERY_LEAD = `Install free templates in one command. With Pro, download all ${PRO_OFFER.templateCount} Next.js projects.`;
 
 /**
  * A photograph of a template's whole page at its poster's width, taken by

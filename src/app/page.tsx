@@ -24,6 +24,7 @@ import { AlertsTile, CommandTile, NavigationTile } from '@/components/site/showc
 import { HOME_CARD, shareMetadata } from '@/lib/share';
 import { siteDescription } from '@/lib/site-description';
 import { GITHUB, SITE_URL } from '@/lib/site-links';
+import { TEMPLATE_GALLERY_LEAD } from '@/lib/template-gallery';
 import nativeRegistry from '../../registry-native.json';
 
 // Tiles without a custom demo use their component's docs example.
@@ -151,9 +152,7 @@ export default function Home() {
             <h2 className="home-section-title" id="home-templates-title">
               Start from a whole page.
             </h2>
-            <p className="home-section-lead">
-              Free ones install in one command. Pre&#8209;order Pro to get new ones first.
-            </p>
+            <p className="home-section-lead">{TEMPLATE_GALLERY_LEAD}</p>
           </header>
           <TemplateGallery />
         </section>
