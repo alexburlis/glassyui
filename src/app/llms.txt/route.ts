@@ -82,7 +82,7 @@ export async function GET() {
     '',
     '## Glassy UI Pro',
     '',
-    `- [Glassy UI Pro](${PRO_ORIGIN}/): Paid website templates built from Glassy UI, available to pre-order; separate from the free library`,
+    `- [Glassy UI Pro](${PRO_ORIGIN}/): Paid website templates built from Glassy UI, available to download after purchase`,
     '',
   );
 

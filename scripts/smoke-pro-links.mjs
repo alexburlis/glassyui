@@ -23,21 +23,21 @@ const MAIN = main.origin;
 
 const PRO = 'https://pro.glassyui.com';
 
-// Pro's Stripe Payment Link, the same one as the Pro site's own pre-order button. The early bird
+// Pro's Stripe Payment Link, the same one as the Pro site's own purchase button. The early bird
 // has closed, so it carries no promotion code.
 const CHECKOUT = 'https://buy.stripe.com/3cI3co4IY9aU20qbBNcZa00';
 
 // The home page's templates in their order: the free ones with the pages they lead to, then Pro's
-// first release and its planned templates, each leading to its own place on the Pro site.
+// featured pair and its remaining templates, each leading to its own place on the Pro site.
 const FREE_TEMPLATES = [
   ['Halcyon', '/templates/halcyon'],
   ['Fieldnotes', '/templates/fieldnotes'],
   ['Still', '/templates/still'],
 ];
 
-const PRO_FIRST_RELEASE = ['Northstar', 'Tempo'];
+const PRO_FEATURED = ['Northstar', 'Tempo'];
 
-const PRO_PLANNED = ['Relay', 'Quill', 'Penny', 'Orbit', 'Beacon', 'Tally', 'Cohort', 'Hush'];
+const PRO_MORE = ['Relay', 'Quill', 'Penny', 'Orbit', 'Beacon', 'Tally', 'Cohort', 'Hush'];
 
 const artifactDirectory = path.resolve(artifactArgument);
 
@@ -277,7 +277,7 @@ try {
   }
 
   // The templates, on their own page and in the home page's section: the free ones first, then
-  // Pro's under their own heading, with the first release beside the Pro tile and the planned ones
+  // Pro's under their own heading, with the featured pair beside the Pro tile and the remaining ones
   // under one label, four to a row on a wide screen and two below. A phone shows each row as a
   // shelf to swipe through instead. Every template rises in a window out of its stage, showing most
   // of its poster. A Pro card opens one dialog that sells Pro and switches between the Pro
@@ -348,7 +348,7 @@ try {
             level: heading.tagName,
             name: heading.textContent,
           })),
-          planned: {
+          remaining: {
             ...box(node.querySelector('.template-subgroup')),
             text: node.querySelector('.template-subgroup').textContent,
           },
@@ -367,8 +367,8 @@ try {
 
       assert.deepEqual(
         layout.cards.map((card) => card.name),
-        [...freeNames, ...PRO_FIRST_RELEASE, ...PRO_PLANNED],
-        `${label}: the free templates, then Pro's first release, then its planned templates`,
+        [...freeNames, ...PRO_FEATURED, ...PRO_MORE],
+        `${label}: the free templates, then Pro's featured pair, then its remaining templates`,
       );
 
       const cards = new Map(layout.cards.map((card) => [card.name, card]));
@@ -381,11 +381,10 @@ try {
         assert.equal(card.arrives, null, `${label}: ${name} is out, so it says no arrival`);
       }
 
-      for (const name of [...PRO_FIRST_RELEASE, ...PRO_PLANNED]) {
+      for (const name of [...PRO_FEATURED, ...PRO_MORE]) {
         const card = cards.get(name);
         const slug = name.toLowerCase();
-        // The planned templates share the label above them instead.
-        const arrives = PRO_FIRST_RELEASE.includes(name) ? 'Coming soon' : null;
+        // The remaining templates share the label above them instead.
 
         assert.equal(card.tag, 'A', `${label}: ${name} is one link`);
         assert.equal(card.href, `${PRO}/#${slug}`, `${label}: without script ${name} leads to Pro`);
@@ -396,7 +395,7 @@ try {
           true,
           `${label}: opening ${name}'s dialog is not a Pro link click`,
         );
-        assert.equal(card.arrives, arrives, `${label}: ${name} says when it arrives`);
+        assert.equal(card.arrives, null, `${label}: ${name} has no future release label`);
       }
 
       for (const card of layout.cards) {
@@ -408,12 +407,12 @@ try {
       }
 
       const [freeHeading, proHeading] = layout.headings;
-      const firstPro = cards.get(PRO_FIRST_RELEASE[0]);
-      const lastPro = cards.get(PRO_FIRST_RELEASE.at(-1));
+      const firstPro = cards.get(PRO_FEATURED[0]);
+      const lastPro = cards.get(PRO_FEATURED.at(-1));
 
       assert.deepEqual(
         layout.headings.map((heading) => heading.name),
-        ['Free templates', 'Coming soon to Pro'],
+        ['Free templates', 'Pro template previews'],
         `${label}: one heading per group`,
       );
       assert.deepEqual(
@@ -451,32 +450,32 @@ try {
         `${label}: from 640 to 1023px the first free template spans its row, so none sits alone`,
       );
       assert.deepEqual(
-        cardsPerRow(PRO_FIRST_RELEASE),
+        cardsPerRow(PRO_FEATURED),
         [2],
-        `${label}: the first release shares one row`,
+        `${label}: the featured pair shares one row`,
       );
       assert.deepEqual(
-        cardsPerRow(PRO_PLANNED),
+        cardsPerRow(PRO_MORE),
         wide ? [4, 4] : phone ? [8] : [2, 2, 2, 2],
-        `${label}: planned columns`,
+        `${label}: remaining columns`,
       );
       assert.deepEqual(
         layout.grids.map((grid) => grid.shelf && grid.swipes),
         layout.grids.map(() => phone),
         `${label}: ${phone ? 'every row is a shelf that swipes' : 'no row scrolls on its own'}`,
       );
-      assert.equal(layout.planned.text, 'Coming soon', `${label}: planned label`);
+      assert.equal(layout.remaining.text, 'More Pro templates', `${label}: remaining label`);
       assert.ok(
-        layout.planned.top >= layout.row.bottom &&
-          layout.planned.bottom <= cards.get(PRO_PLANNED[0]).top,
-        `${label}: the label stands between the first release and the planned templates`,
+        layout.remaining.top >= layout.row.bottom &&
+          layout.remaining.bottom <= cards.get(PRO_MORE[0]).top,
+        `${label}: the label stands between the featured pair and the remaining templates`,
       );
 
       const { tile } = layout;
 
       assert.equal(tile.href, PRO, `${label}: the Pro tile leads to the Pro site`);
       assert.equal(tile.source, 'template', `${label}: the Pro tile counts as a template link`);
-      assert.match(tile.text, /Every Pro template, one price/);
+      assert.match(tile.text, /12 Pro templates, one price/);
       assert.equal(
         layout.priceElsewhere,
         false,
@@ -486,7 +485,7 @@ try {
         wide
           ? tile.top === lastPro.top && tile.bottom === lastPro.bottom && tile.left > lastPro.right
           : tile.top >= lastPro.bottom && tile.width === layout.row.width,
-        `${label}: the Pro tile stands ${wide ? 'beside the first release, as tall as its cards' : 'full width under the first release'} (${JSON.stringify({ lastPro, tile })})`,
+        `${label}: the Pro tile stands ${wide ? 'beside the featured pair, as tall as its cards' : 'full width under the featured pair'} (${JSON.stringify({ lastPro, tile })})`,
       );
 
       const tileLocator = section.locator('.template-pro-tile');
@@ -613,11 +612,11 @@ try {
         await dialog.evaluate(
           (node) => document.getElementById(node.getAttribute('aria-describedby'))?.textContent,
         ),
-        'Pre-order Glassy UI Pro and get Northstar the day it ships.',
-        `${label}: the dialog says what pre-ordering Pro gets`,
+        'Download Northstar as one of 12 templates included with Pro.',
+        `${label}: the dialog says what buying Pro gets`,
       );
 
-      const cta = dialog.getByRole('link', { name: 'Pre-order for $199', exact: true });
+      const cta = dialog.getByRole('link', { name: 'Buy Pro for $199', exact: true });
 
       assert.equal(
         await cta.getAttribute('href'),
@@ -707,16 +706,16 @@ try {
 
       // The arrow keys page through the whole collection, round from the last to the first.
       await page.keyboard.press('ArrowRight');
-      await page.getByRole('dialog', { name: PRO_PLANNED[0] }).waitFor();
+      await page.getByRole('dialog', { name: PRO_MORE[0] }).waitFor();
       assert.equal(
         await dialog.locator('.template-dialog-count').textContent(),
-        `3 of ${PRO_FIRST_RELEASE.length + PRO_PLANNED.length}`,
+        `3 of ${PRO_FEATURED.length + PRO_MORE.length}`,
         `${label}: the dialog counts its place in the collection`,
       );
       await page.keyboard.press('ArrowLeft');
       await page.keyboard.press('ArrowLeft');
       await page.keyboard.press('ArrowLeft');
-      await page.getByRole('dialog', { name: PRO_PLANNED.at(-1) }).waitFor();
+      await page.getByRole('dialog', { name: PRO_MORE.at(-1) }).waitFor();
 
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });

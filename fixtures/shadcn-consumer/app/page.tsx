@@ -110,9 +110,10 @@ export default function InstalledRegistryFixture() {
         </button>
       </section>
       <section className="grid w-full max-w-xl gap-4" data-installed-example="logo-reveal">
+        {/* Keep the mark on whole pixels for the canvas and SVG comparison at 576 × 324. */}
         <GlassLogoReveal
           key={revealRun}
-          className="bg-black text-white"
+          className="bg-black text-white sm:[--lg-logo-reveal-size:150px]"
           duration={1200}
           markSrc={revealMark}
           label="Installed reveal"

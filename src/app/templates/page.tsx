@@ -7,7 +7,7 @@ import { FREE_CARDS, PRO_CARDS } from '@/lib/template-gallery';
 
 const title = 'Glass landing page templates for React';
 
-const description = `Landing pages built from Glassy UI's glass components: ${FREE_CARDS.length} free templates that install with one shadcn command, and ${PRO_CARDS.length} more coming to Glassy UI Pro.`;
+const description = `Landing pages built from Glassy UI's glass components: ${FREE_CARDS.length} free templates that install with one shadcn command, and ${PRO_CARDS.length} previews of templates included with Glassy UI Pro.`;
 
 export const metadata: Metadata = {
   title,

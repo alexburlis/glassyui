@@ -18,15 +18,15 @@ import { PRO_CARDS, type ProCard } from '@/lib/template-gallery';
 
 const price = PRO_OFFER.earlyBirdOpen ? PRO_OFFER.earlyBirdPrice : PRO_OFFER.regularPrice;
 
-const refund = `Full refund up to ${PRO_OFFER.refundDays} days after your first template arrives.`;
+const refund = `Full refund up to ${PRO_OFFER.refundDays} days after your first download.`;
 
-const firstRelease = PRO_CARDS.filter((card) => card.status === 'first-release');
+const featured = PRO_CARDS.slice(0, 2);
 
-const planned = PRO_CARDS.filter((card) => card.status === 'planned');
+const remaining = PRO_CARDS.slice(featured.length);
 
-// The Pro tile fans out three of the planned templates, the first in the middle: every one of
+// The Pro tile fans out three of the remaining templates, the first in the middle: every one of
 // them comes with Pro.
-const fan = planned.length >= 3 ? [planned[1], planned[0], planned[2]] : planned;
+const fan = remaining.length >= 3 ? [remaining[1], remaining[0], remaining[2]] : remaining;
 
 /** The dialog's way through the collection: a chevron pointing back or on. */
 function StepGlyph({ direction }: { direction: 'previous' | 'next' }) {
@@ -81,15 +81,7 @@ function ProTemplateCard({
       href={card.href}
       onClick={(event) => onOpen(event, card)}
     >
-      <TemplateCardBody
-        backdrop={backdrop}
-        card={card}
-        level={level}
-        sizes={sizes}
-        // The planned templates share one label above them rather than one each.
-        tag={card.status === 'first-release' ? card.chip : undefined}
-        tier="pro"
-      />
+      <TemplateCardBody backdrop={backdrop} card={card} level={level} sizes={sizes} tier="pro" />
     </a>
   );
 }
@@ -157,15 +149,15 @@ export function ProTemplates({ backdropOffset, level }: { backdropOffset: number
   return (
     <div className="template-group">
       <header className="template-group-header">
-        <Title className="template-group-title">Coming soon to Pro</Title>
+        <Title className="template-group-title">Pro template previews</Title>
         <span className="template-group-count">
           {PRO_CARDS.length}
-          <span className="sr-only"> templates</span>
+          <span className="sr-only"> previews</span>
         </span>
       </header>
       <div className="template-row">
-        <div className="template-grid" data-status="first-release">
-          {firstRelease.map((card, index) => (
+        <div className="template-grid" data-group="featured">
+          {featured.map((card, index) => (
             <ProTemplateCard
               backdrop={backdropOffset + index}
               card={card}
@@ -189,7 +181,9 @@ export function ProTemplates({ backdropOffset, level }: { backdropOffset: number
             ))}
           </div>
           <span className="template-pro-tile-copy">
-            <span className="template-pro-tile-title">Every Pro template, one price</span>
+            <span className="template-pro-tile-title">
+              {PRO_OFFER.templateCount} Pro templates, one price
+            </span>
             <span className="template-pro-tile-text">
               {PRO_OFFER.earlyBirdOpen
                 ? `$${PRO_OFFER.earlyBirdPrice} for the first ${PRO_OFFER.earlyBirdCap}, then $${PRO_OFFER.regularPrice}.`
@@ -197,19 +191,19 @@ export function ProTemplates({ backdropOffset, level }: { backdropOffset: number
               {refund}
             </span>
             <span className="template-pro-tile-action">
-              Pre-order for ${price}
+              Buy Pro for ${price}
               <span aria-hidden> ↗</span>
             </span>
           </span>
         </a>
       </div>
-      {planned.length > 0 ? (
+      {remaining.length > 0 ? (
         <>
-          <p className="template-subgroup">{planned[0].chip}</p>
-          <div className="template-grid" data-status="planned">
-            {planned.map((card, index) => (
+          <p className="template-subgroup">More Pro templates</p>
+          <div className="template-grid" data-group="more">
+            {remaining.map((card, index) => (
               <ProTemplateCard
-                backdrop={backdropOffset + firstRelease.length + index}
+                backdrop={backdropOffset + featured.length + index}
                 card={card}
                 key={card.slug}
                 level={cardLevel}
@@ -249,7 +243,7 @@ export function ProTemplates({ backdropOffset, level }: { backdropOffset: number
           }}
         >
           <div className="template-dialog-body">
-            <p className="template-dialog-eyebrow">{shown.chip}</p>
+            <p className="template-dialog-eyebrow">Included with Pro</p>
             <div className="template-dialog-poster">
               <span aria-hidden className="template-window-bar">
                 <i />
@@ -324,9 +318,9 @@ export function ProTemplates({ backdropOffset, level }: { backdropOffset: number
             <div className="template-dialog-details">
               <GlassDialogTitle className="template-dialog-title">{shown.name}</GlassDialogTitle>
               <p className="template-dialog-kind">{shown.kind}</p>
-              {shown.timing ? <p className="template-dialog-timing">{shown.timing}</p> : null}
               <GlassDialogDescription className="template-dialog-description">
-                Pre-order Glassy UI Pro and get {shown.name} the day it ships.
+                Download {shown.name} as one of {PRO_OFFER.templateCount} templates included with
+                Pro.
               </GlassDialogDescription>
               <ul className="template-dialog-benefits">
                 <li>
@@ -351,7 +345,7 @@ export function ProTemplates({ backdropOffset, level }: { backdropOffset: number
               </p>
               <GlassButton asChild className="template-dialog-cta" size="lg" variant="prominent">
                 <a data-analytics-checkout data-analytics-source="template" href={PRO_CHECKOUT_URL}>
-                  Pre-order for ${price}
+                  Buy Pro for ${price}
                   <span aria-hidden> ↗</span>
                 </a>
               </GlassButton>

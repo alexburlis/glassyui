@@ -8,7 +8,7 @@ export const PRO_ORIGIN = 'https://pro.glassyui.com';
 const PRO_PAYMENT_LINK = 'https://buy.stripe.com/3cI3co4IY9aU20qbBNcZa00';
 
 /**
- * Pro's Stripe Payment Link: the link behind the Pro site's own pre-order button
+ * Pro's Stripe Payment Link: the link behind the Pro site's own purchase button
  * (`PRO_CHECKOUT_URL` in the private app's `src/lib/pro.ts`). It fills in the early-bird code only
  * while the early bird is open; a closed code would show buyers "This code is invalid".
  */
