@@ -10,33 +10,37 @@ export const GlassAccordion = AccordionPrimitive.Root;
 
 export const GlassAccordionItem = AccordionPrimitive.Item;
 
-export function GlassAccordionTrigger(
-  props: React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Trigger>,
-) {
-  const { className, children, ...rest } = props;
+export type GlassAccordionTriggerProps = React.ComponentPropsWithoutRef<
+  typeof AccordionPrimitive.Trigger
+> & {
+  /** The level of the heading around the trigger, to fit the page's outline. Defaults to 3. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
+};
+
+export function GlassAccordionTrigger(props: GlassAccordionTriggerProps) {
+  const { className, children, headingLevel = 3, ...rest } = props;
+  const Heading = `h${headingLevel}` as const;
 
   return (
-    <AccordionPrimitive.Header>
-      <AccordionPrimitive.Trigger
-        {...rest}
-        className={clsx('lg-button lg-accordion-trigger', className)}
-      >
-        <span>{children}</span>
-        <svg
-          viewBox="0 0 20 20"
-          className="lg-accordion-chevron h-4 w-4 text-[var(--lg-muted-foreground)]"
-          aria-hidden
+    <AccordionPrimitive.Header {...radixSlotProps}>
+      <Heading>
+        <AccordionPrimitive.Trigger
+          {...rest}
+          className={clsx('lg-button lg-accordion-trigger', className)}
         >
-          <path
-            d="M5 7.5l5 5 5-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </AccordionPrimitive.Trigger>
+          <span>{children}</span>
+          <svg viewBox="0 0 20 20" className="lg-accordion-chevron" aria-hidden>
+            <path
+              d="M5 7.5l5 5 5-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </AccordionPrimitive.Trigger>
+      </Heading>
     </AccordionPrimitive.Header>
   );
 }

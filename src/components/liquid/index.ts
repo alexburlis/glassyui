@@ -64,6 +64,38 @@ export * from './phone-duo';
 
 export * from './logo-reveal';
 
+export * from './animated-number';
+
+export * from './copy-field';
+
+export * from './store-button';
+
+export * from './sidebar';
+
+export * from './timeline';
+
+export * from './line-chart';
+
+export * from './uptime-bar';
+
+export * from './data-table';
+
+export * from './pricing-table';
+
+export * from './comparison-table';
+
+export * from './bento-grid';
+
+export * from './marquee';
+
+export * from './quote';
+
+export * from './app-window';
+
+export * from './code-window';
+
+export * from './phone';
+
 export * from './surface';
 
 export * from './scene';
@@ -73,5 +105,7 @@ export * from './panel';
 export * from './header';
 
 export * from './provider';
+
+export { useAnnounce, type Announce } from './internal/announcer';
 
 export * from './liquid-filters';

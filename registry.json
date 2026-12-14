@@ -28,6 +28,11 @@
           "target": "components/glassyui/lib/preferences.ts"
         },
         {
+          "path": "registry/glassyui/lib/announcer.tsx",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/announcer.tsx"
+        },
+        {
           "path": "registry/glassyui/styles/liquid.css",
           "type": "registry:file",
           "target": "components/glassyui/styles/liquid.css"
@@ -482,17 +487,22 @@
       "name": "glass-badge",
       "type": "registry:ui",
       "title": "Glass Badge",
-      "description": "A small tinted glass label for status, counts and categories.",
+      "description": "A small tinted glass label for status, counts and categories, with a haloed or pulsing status dot, a short label for narrow screens and rendering as a link.",
       "meta": {
         "sourceModules": ["badge"]
       },
-      "dependencies": ["clsx"],
+      "dependencies": ["@radix-ui/react-slot", "clsx"],
       "registryDependencies": ["@glassyui/glass-provider"],
       "files": [
         {
           "path": "registry/glassyui/glass-badge.tsx",
           "type": "registry:ui",
           "target": "components/glassyui/glass-badge.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/badge.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/badge.css"
         }
       ]
     },
@@ -500,17 +510,32 @@
       "name": "glass-progress",
       "type": "registry:ui",
       "title": "Glass Progress",
-      "description": "A glass progress bar for known values, with a sweeping state for unknown lengths.",
+      "description": "A glass progress bar or ring for known values, with a sweeping or turning state for unknown lengths, tones and a fill that can start on arrival.",
       "meta": {
         "sourceModules": ["progress"]
       },
       "dependencies": ["clsx"],
-      "registryDependencies": ["@glassyui/glass-provider"],
+      "registryDependencies": ["@glassyui/glass-badge"],
       "files": [
         {
           "path": "registry/glassyui/glass-progress.tsx",
           "type": "registry:ui",
           "target": "components/glassyui/glass-progress.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/progress.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/progress.css"
         }
       ]
     },
@@ -572,7 +597,7 @@
       "name": "glass-avatar",
       "type": "registry:ui",
       "title": "Glass Avatar",
-      "description": "A round photo that falls back to initials, with a presence dot and stacked groups.",
+      "description": "A round photo that falls back to initials, with a presence dot and stacked groups that can carry one spoken summary.",
       "meta": {
         "sourceModules": ["avatar"]
       },
@@ -583,6 +608,11 @@
           "path": "registry/glassyui/glass-avatar.tsx",
           "type": "registry:ui",
           "target": "components/glassyui/glass-avatar.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/avatar.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/avatar.css"
         }
       ]
     },
@@ -864,6 +894,547 @@
           "path": "registry/glassyui/styles/phone-duo.css",
           "type": "registry:file",
           "target": "components/glassyui/styles/phone-duo.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-animated-number",
+      "type": "registry:ui",
+      "title": "Glass Animated Number",
+      "description": "A figure that rolls digit by digit, or counts, to a new value, with a hidden copy for screen readers.",
+      "meta": {
+        "sourceModules": ["animated-number"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-provider"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-animated-number.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-animated-number.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/announcer.tsx",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/announcer.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/animated-number.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/animated-number.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-copy-field",
+      "type": "registry:ui",
+      "title": "Glass Copy Field",
+      "description": "A read-only line with a copy button that confirms in place, for commands, keys, links and codes.",
+      "meta": {
+        "sourceModules": ["copy-field"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-button"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-copy-field.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-copy-field.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/use-copy.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-copy.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/announcer.tsx",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/announcer.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/copy-field.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/copy-field.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-store-button",
+      "type": "registry:ui",
+      "title": "Glass Store Button",
+      "description": "A two-line app download link on the glass slab, with original phone glyphs, the visitor's platform leading and a desktop handoff.",
+      "meta": {
+        "sourceModules": ["store-button"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-button"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-store-button.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-store-button.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/store-button.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/store-button.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-sidebar",
+      "type": "registry:ui",
+      "title": "Glass Sidebar",
+      "description": "A glass navigation sidebar for app shells and docs, with grouped items, badges, collapsible groups, an icon-only rail, roving keyboard navigation and a sheet on phones.",
+      "meta": {
+        "sourceModules": ["sidebar"]
+      },
+      "dependencies": ["@radix-ui/react-slot", "clsx"],
+      "registryDependencies": [
+        "@glassyui/glass-panel",
+        "@glassyui/glass-sheet",
+        "@glassyui/glass-tooltip",
+        "@glassyui/glass-badge",
+        "@glassyui/glass-button"
+      ],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-sidebar.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-sidebar.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/sidebar.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/sidebar.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-timeline",
+      "type": "registry:ui",
+      "title": "Glass Timeline",
+      "description": "A vertical rail of dated entries with toned dots: a changelog with kind tags and expandable details, or a compact live feed.",
+      "meta": {
+        "sourceModules": ["timeline"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-badge"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-timeline.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-timeline.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/announcer.tsx",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/announcer.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/timeline.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/timeline.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-line-chart",
+      "type": "registry:ui",
+      "title": "Glass Line Chart",
+      "description": "An SVG area line chart with a crosshair and a glass readout. It scrubs from the keyboard as a slider, draws itself in once, morphs between ranges and shrinks to a live sparkline.",
+      "meta": {
+        "sourceModules": ["line-chart"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-panel", "@glassyui/glass-badge"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-line-chart.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-line-chart.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/line-chart.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/line-chart.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-uptime-bar",
+      "type": "registry:ui",
+      "title": "Glass Uptime Bar",
+      "description": "Days of availability as a row of bars that a visitor inspects by pointer, touch or keyboard, with a glass tooltip for each day.",
+      "meta": {
+        "sourceModules": ["uptime-bar"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-panel"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-uptime-bar.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-uptime-bar.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/uptime-bar.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/uptime-bar.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-data-table",
+      "type": "registry:ui",
+      "title": "Glass Data Table",
+      "description": "A glass table pane with sorting, row selection, pagination, a toolbar, row actions and stacked cards on narrow screens, plus the table parts it is built from.",
+      "meta": {
+        "sourceModules": ["data-table"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": [
+        "@glassyui/glass-panel",
+        "@glassyui/glass-checkbox",
+        "@glassyui/glass-pagination"
+      ],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-data-table.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-data-table.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/announcer.tsx",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/announcer.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/data-table.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/data-table.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-pricing-table",
+      "type": "registry:ui",
+      "title": "Glass Pricing Table",
+      "description": "Glass plan cards with a billing-period switch, rolling prices and a tag that springs to the featured plan.",
+      "meta": {
+        "sourceModules": ["pricing-table"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": [
+        "@glassyui/glass-animated-number",
+        "@glassyui/glass-badge",
+        "@glassyui/glass-button",
+        "@glassyui/glass-panel",
+        "@glassyui/glass-segmented-control"
+      ],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-pricing-table.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-pricing-table.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/pricing-table.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/pricing-table.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-comparison-table",
+      "type": "registry:ui",
+      "title": "Glass Comparison Table",
+      "description": "A plans-by-features table with a glass pane under the featured column, folding groups and one plan at a time on phones.",
+      "meta": {
+        "sourceModules": ["comparison-table"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": [
+        "@glassyui/glass-button",
+        "@glassyui/glass-panel",
+        "@glassyui/glass-segmented-control"
+      ],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-comparison-table.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-comparison-table.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/comparison-table.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/comparison-table.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-bento-grid",
+      "type": "registry:ui",
+      "title": "Glass Bento Grid",
+      "description": "A grid of glass feature tiles in mixed spans or widget sizes, with a tile header and a staggered rise into place.",
+      "meta": {
+        "sourceModules": ["bento-grid"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-panel"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-bento-grid.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-bento-grid.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/bento-grid.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/bento-grid.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-marquee",
+      "type": "registry:ui",
+      "title": "Glass Marquee",
+      "description": "A strip of logos or a wall of cards in drifting columns that eases to a stop on hover and focus and stands still under reduced motion.",
+      "meta": {
+        "sourceModules": ["marquee"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-button"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-marquee.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-marquee.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/marquee.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/marquee.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-quote",
+      "type": "registry:ui",
+      "title": "Glass Quote",
+      "description": "A testimonial card in glass with an avatar, role and metric, or an editorial pull quote with a hanging mark.",
+      "meta": {
+        "sourceModules": ["quote"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": [
+        "@glassyui/glass-panel",
+        "@glassyui/glass-avatar",
+        "@glassyui/glass-badge"
+      ],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-quote.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-quote.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/quote.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/quote.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-app-window",
+      "type": "registry:ui",
+      "title": "Glass App Window",
+      "description": "A glass desktop window with an app title bar or a browser bar, for showing real product UI.",
+      "meta": {
+        "sourceModules": ["app-window"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-panel"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-app-window.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-app-window.tsx"
+        },
+        {
+          "path": "registry/glassyui/styles/app-window.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/app-window.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-code-window",
+      "type": "registry:ui",
+      "title": "Glass Code Window",
+      "description": "An editor window for code in several files, with tabs, line numbers, copy, colouring and a typed-in reveal.",
+      "meta": {
+        "sourceModules": ["code-window"]
+      },
+      "dependencies": ["@radix-ui/react-tabs", "clsx"],
+      "registryDependencies": [
+        "@glassyui/glass-app-window",
+        "@glassyui/glass-copy-field",
+        "@glassyui/glass-tabs"
+      ],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-code-window.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-code-window.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/code-window.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/code-window.css"
+        }
+      ]
+    },
+    {
+      "name": "glass-phone",
+      "type": "registry:ui",
+      "title": "Glass Phone",
+      "description": "A phone frame with no brand marks whose screen shows live React screens, with a push between screens, a 3D tilt and a pointer lean.",
+      "meta": {
+        "sourceModules": ["phone"]
+      },
+      "dependencies": ["clsx"],
+      "registryDependencies": ["@glassyui/glass-provider"],
+      "files": [
+        {
+          "path": "registry/glassyui/glass-phone.tsx",
+          "type": "registry:ui",
+          "target": "components/glassyui/glass-phone.tsx"
+        },
+        {
+          "path": "registry/glassyui/lib/liquid-motion.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/liquid-motion.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/merge-refs.ts",
+          "type": "registry:lib",
+          "target": "components/glassyui/lib/merge-refs.ts"
+        },
+        {
+          "path": "registry/glassyui/lib/use-in-view.ts",
+          "type": "registry:hook",
+          "target": "components/glassyui/lib/use-in-view.ts"
+        },
+        {
+          "path": "registry/glassyui/styles/phone.css",
+          "type": "registry:file",
+          "target": "components/glassyui/styles/phone.css"
         }
       ]
     },

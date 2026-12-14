@@ -2,7 +2,7 @@
 
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import clsx from 'clsx';
-import { forwardRef, useEffect, useMemo, useRef } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
 import { createFrameLoop, createSpring, motionReduced, stepSpring } from './internal/liquid-motion';
 import type { Spring } from './internal/liquid-motion';
@@ -11,6 +11,11 @@ import { mergeRefs } from './internal/merge-refs';
 export type GlassSliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
   /** Names each thumb in value order. Defaults to the slider's aria-label. */
   thumbLabels?: string[];
+  /**
+   * What a screen reader says for a thumb's value, such as "$84.60" or "30 monitors". Without
+   * it, the thumb reads its raw number.
+   */
+  getAriaValueText?: (value: number, index: number) => string;
 };
 
 function thumbName(
@@ -133,20 +138,70 @@ function useKnobStretch(rootRef: RefObject<HTMLSpanElement | null>) {
   }, [rootRef]);
 }
 
+const subscribeToNothing = () => () => {};
+
+// Radix shows a thumb only once it has measured it, so until scripts run this knob stands in at
+// the starting value, placed as Radix places a left-to-right thumb: kept inside the track's ends.
+function PlaceholderKnob({ percent }: { percent: number }) {
+  return (
+    <span
+      aria-hidden
+      className="lg-slider-placeholder"
+      style={{
+        left: `calc(${percent}% + (0.5 - ${percent / 100}) * var(--lg-slider-thumb-width))`,
+      }}
+    >
+      <span className="lg-slider-thumb" />
+    </span>
+  );
+}
+
 // Radix puts role="slider" on each thumb, so the slider's name moves there too.
 export const GlassSlider = forwardRef<HTMLSpanElement, GlassSliderProps>(
   (
-    { 'aria-label': sliderLabel, 'aria-labelledby': labelledBy, className, thumbLabels, ...props },
+    {
+      'aria-label': sliderLabel,
+      'aria-labelledby': labelledBy,
+      className,
+      getAriaValueText,
+      onValueChange,
+      thumbLabels,
+      ...props
+    },
     forwardedRef,
   ) => {
     const rootRef = useRef<HTMLSpanElement | null>(null);
     const ref = useMemo(() => mergeRefs(rootRef, forwardedRef), [forwardedRef]);
-    const count = (props.value ?? props.defaultValue ?? [props.min ?? 0]).length;
+    const min = props.min ?? 0;
+    const max = props.max ?? 100;
+    // An uncontrolled slider's values, followed here so the value text and the knob that stands
+    // in before scripts run can read them.
+    const [ownValues, setOwnValues] = useState(() => props.defaultValue ?? [min]);
+    const values = props.value ?? ownValues;
+    const count = values.length;
+
+    const hydrated = useSyncExternalStore(
+      subscribeToNothing,
+      () => true,
+      () => false,
+    );
 
     useKnobStretch(rootRef);
 
+    // Vertical, inverted and right-to-left sliders wait for Radix's own thumb.
+    const placeable = props.orientation !== 'vertical' && !props.inverted && props.dir !== 'rtl';
+
     return (
-      <SliderPrimitive.Root ref={ref} className={clsx('lg-slider', className)} {...props}>
+      <SliderPrimitive.Root
+        ref={ref}
+        className={clsx('lg-slider', className)}
+        onValueChange={(next) => {
+          if (props.value === undefined) setOwnValues(next);
+
+          onValueChange?.(next);
+        }}
+        {...props}
+      >
         <SliderPrimitive.Track className="lg-slider-track">
           <SliderPrimitive.Range className="lg-slider-range" />
         </SliderPrimitive.Track>
@@ -155,9 +210,18 @@ export const GlassSlider = forwardRef<HTMLSpanElement, GlassSliderProps>(
             key={index}
             aria-label={thumbName(index, count, sliderLabel, thumbLabels)}
             aria-labelledby={labelledBy}
+            aria-valuetext={getAriaValueText?.(values[index], index)}
             className="lg-slider-thumb"
           />
         ))}
+        {!hydrated && placeable && max > min
+          ? values.map((value, index) => (
+              <PlaceholderKnob
+                key={index}
+                percent={(Math.min(Math.max(value, min), max) - min) / ((max - min) / 100)}
+              />
+            ))
+          : null}
       </SliderPrimitive.Root>
     );
   },

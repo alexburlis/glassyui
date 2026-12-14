@@ -1,0 +1,196 @@
+@layer components {
+  /* A pane of glass with the large lens, a title bar on the glass and a body for real product
+     UI. The body is a solid viewport inset so the glass reads as a rim, a legibility tint, or
+     the glass itself. */
+  .lg-glass-surface.lg-app-window {
+    --lg-app-window-bar-height: 48px;
+    --lg-app-window-inset: 8px;
+    --lg-app-window-tint: rgb(8 8 10 / 0.36);
+    --lg-app-window-viewport: var(--lg-opaque-surface);
+    --lg-app-window-mono: var(
+      --font-mono,
+      ui-monospace,
+      'SF Mono',
+      SFMono-Regular,
+      Menlo,
+      Consolas,
+      monospace
+    );
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  [data-lg-theme='light'] .lg-glass-surface.lg-app-window {
+    --lg-app-window-tint: rgb(255 255 255 / 0.55);
+  }
+
+  /* Three columns keep the title centred while the ends fit; the start gives way first, and
+     the end never shrinks below its content. */
+  .lg-app-window-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: var(--lg-app-window-bar-height);
+    padding: 0 16px;
+    container: lg-app-window-bar / inline-size;
+  }
+
+  .lg-app-window[data-variant='browser'] > .lg-app-window-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px) minmax(max-content, 1fr);
+    padding-inline: 8px;
+  }
+
+  .lg-app-window-start {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .lg-app-window-end {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .lg-app-window-lights {
+    display: flex;
+    flex: none;
+    gap: 7px;
+  }
+
+  .lg-app-window-lights > span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--lg-foreground) 16%, transparent);
+    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-foreground) 14%, transparent);
+  }
+
+  .lg-app-window-navigation {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    color: var(--lg-muted-foreground);
+  }
+
+  .lg-app-window-navigation > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  :is(.lg-app-window-navigation, .lg-app-window-address) > svg > * {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+
+  .lg-app-window-title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    overflow: hidden;
+    color: var(--lg-muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .lg-app-window-title svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  /* The address is text in a capsule, not a link. */
+  .lg-app-window-address {
+    display: flex;
+    min-width: 0;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lg-opaque-surface) 55%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lg-border);
+    color: var(--lg-muted-foreground);
+    font-family: var(--lg-app-window-mono);
+    font-size: 12.5px;
+  }
+
+  .lg-app-window-address > svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+  }
+
+  .lg-app-window-url {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lg-app-window-main {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .lg-app-window-sidebar {
+    flex: none;
+  }
+
+  .lg-app-window-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .lg-app-window[data-body='opaque'] > .lg-app-window-main {
+    padding: 0 var(--lg-app-window-inset) var(--lg-app-window-inset);
+  }
+
+  .lg-app-window[data-body='opaque'] > .lg-app-window-main > .lg-app-window-body {
+    overflow: hidden;
+    border-radius: max(calc(var(--lg-panel-radius, 24px) - var(--lg-app-window-inset)), 0px);
+    background: var(--lg-app-window-viewport);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--lg-foreground) 8%, transparent);
+  }
+
+  .lg-app-window[data-body='tinted'] > .lg-app-window-main {
+    border-top: 1px solid color-mix(in srgb, var(--lg-foreground) 7%, transparent);
+    background: var(--lg-app-window-tint);
+  }
+
+  /* The bar gives up its lights and arrows before its title or address. */
+  @container lg-app-window-bar (max-width: 520px) {
+    .lg-app-window-lights,
+    .lg-app-window-navigation {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-app-window-lights > span {
+      border: 1px solid CanvasText;
+    }
+
+    .lg-app-window-address {
+      border: 1px solid CanvasText;
+    }
+
+    .lg-app-window[data-body='opaque'] > .lg-app-window-main > .lg-app-window-body {
+      border: 1px solid CanvasText;
+    }
+  }
+}

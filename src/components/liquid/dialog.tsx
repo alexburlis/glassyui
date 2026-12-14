@@ -47,11 +47,8 @@ export function GlassDialogContent({
           className={clsx('lg-dialog-content', className)}
         >
           {children}
-          <DialogPrimitive.Close
-            aria-label={closeLabel}
-            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lg-border)] bg-[var(--lg-control-surface)] text-[var(--lg-muted-foreground)] hover:bg-[var(--lg-control-surface-hover)] hover:text-[var(--lg-foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lg-focus-ring)]"
-          >
-            <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden>
+          <DialogPrimitive.Close aria-label={closeLabel} className="lg-overlay-close">
+            <svg viewBox="0 0 20 20" aria-hidden>
               <path
                 d="M5 5l10 10m0-10L5 15"
                 stroke="currentColor"

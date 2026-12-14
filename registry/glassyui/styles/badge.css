@@ -1,0 +1,102 @@
+@layer components {
+  /* Status badges: the dot eases from one tone to the next, can wear a soft
+     halo, and with a pulse pings once when the tone changes. It never loops,
+     and the words, not the colour, carry the status. */
+  .lg-badge-dot {
+    transition:
+      background-color 400ms var(--lg-ease-out),
+      box-shadow 400ms var(--lg-ease-out);
+  }
+
+  .lg-badge:is([data-dot='halo'], [data-dot='pulse']) {
+    gap: 0.5rem;
+  }
+
+  .lg-badge:is([data-dot='halo'], [data-dot='pulse']) > .lg-badge-dot {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    box-shadow: 0 0 0 3px rgb(var(--lg-badge-tint) / 0.2);
+  }
+
+  .lg-badge-ping {
+    position: absolute;
+    inset: -0.3125rem;
+    border: 1.5px solid rgb(var(--lg-badge-tint));
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    animation: lg-badge-ping 900ms var(--lg-ease-out);
+  }
+
+  @keyframes lg-badge-ping {
+    from {
+      opacity: 1;
+      scale: 0.45;
+    }
+
+    to {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+
+  /* A badge given asChild can be a link or a button. */
+  .lg-badge:is(a, button) {
+    color: var(--lg-badge-ink);
+    text-decoration: none;
+    cursor: pointer;
+    transition: box-shadow 200ms var(--lg-ease-out);
+  }
+
+  .lg-badge:is(a, button):hover {
+    box-shadow:
+      inset 0 1px 0 var(--lg-badge-highlight),
+      inset 0 0 0 1px rgb(var(--lg-badge-tint) / 0.7);
+  }
+
+  .lg-badge:is(a, button):focus-visible {
+    outline: 2px solid var(--lg-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The short label stands in on narrow screens. The full one stays in the
+     accessibility tree, so it remains the badge's name. */
+  .lg-badge-short {
+    display: none;
+  }
+
+  @media (max-width: 35rem) {
+    .lg-badge-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .lg-badge-short {
+      display: inline;
+    }
+  }
+
+  [data-lg-reduce-motion='1'] .lg-badge-ping {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-badge-ping {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-badge-dot {
+      forced-color-adjust: none;
+    }
+  }
+}

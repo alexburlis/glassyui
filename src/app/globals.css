@@ -2375,6 +2375,215 @@ main :focus {
   font-size: 15px;
 }
 
+/* Section-sized demos fill the stage; the data table needs the room to stay a table. */
+.docs-preview:has(.cpreview-table) {
+  padding-inline: 12px;
+}
+
+.cpreview-table,
+.cpreview-pricing,
+.cpreview-bento,
+.cpreview-marquee,
+.docs-release-demo > .lg-compare {
+  width: 100%;
+}
+
+.cpreview-figure {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  width: min(100%, 300px);
+  padding: 20px 22px;
+}
+
+.cpreview-figure-label {
+  color: var(--lg-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cpreview-figure-value {
+  margin-bottom: 10px;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.cpreview-spark {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 280px);
+  padding: 18px 20px;
+}
+
+.cpreview-spark-value {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cpreview-chart,
+.cpreview-uptime {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 560px);
+  padding: 20px;
+}
+
+.cpreview-chart > .lg-segmented {
+  justify-self: start;
+}
+
+.cpreview-uptime-head,
+.cpreview-uptime-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cpreview-uptime-head {
+  font-size: 15px;
+}
+
+.cpreview-uptime-head span,
+.cpreview-uptime-scale {
+  color: var(--lg-muted-foreground);
+  font-size: 12px;
+}
+
+.cpreview-uptime-head span {
+  font-size: 14px;
+}
+
+.cpreview-timeline {
+  width: min(100%, 520px);
+  padding: 20px 22px;
+}
+
+/* The sidebar takes its height from the layout only above its phone breakpoint, where it is a
+   column; below it, it is a bar. */
+@media (min-width: 48rem) {
+  .cpreview-sidebar.lg-sidebar {
+    height: 380px;
+  }
+
+  .component-card-stage .cpreview-sidebar.lg-sidebar {
+    height: 230px;
+  }
+}
+
+.cpreview-sidebar-brand {
+  font-family: var(--site-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cpreview-bento-lines {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.cpreview-bento-lines span {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lg-foreground) 12%, transparent);
+}
+
+.cpreview-bento-lines span:nth-child(2) {
+  width: 82%;
+}
+
+.cpreview-bento-lines span:nth-child(3) {
+  width: 64%;
+}
+
+.cpreview-wordmark {
+  font-family: var(--site-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--lg-foreground) 78%, transparent);
+}
+
+.cpreview-quote {
+  width: min(100%, 420px);
+}
+
+.cpreview-window,
+.cpreview-code {
+  width: min(100%, 560px);
+}
+
+.cpreview-status {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: 22px 24px 26px;
+}
+
+.cpreview-status ul {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.cpreview-status li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, var(--lg-foreground) 10%, transparent);
+}
+
+.cpreview-status li span:last-child {
+  color: var(--lg-muted-foreground);
+}
+
+.cpreview-phone {
+  width: 240px;
+}
+
+.component-card-stage .cpreview-phone {
+  width: 120px;
+}
+
+.cpreview-phone-wallpaper {
+  width: 100%;
+  height: 100%;
+  background: url('/keynote/phone-wallpaper-light.webp') center / cover;
+}
+
+[data-lg-theme='dark'] .cpreview-phone-wallpaper {
+  background-image: url('/keynote/phone-wallpaper-dark.webp');
+}
+
+.cpreview-phone-screen {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  height: 100%;
+  padding: 72px 18px 0;
+}
+
+.cpreview-phone-title {
+  margin: 0 0 4px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cpreview-phone-card {
+  padding: 16px 18px;
+  font-size: 17px;
+}
+
 .docs-glass-tabs,
 .docs-glass-accordion {
   display: grid;

@@ -2,23 +2,85 @@
 
 import * as MenuPrimitive from '@radix-ui/react-dropdown-menu';
 import clsx from 'clsx';
-import { forwardRef, useMemo, useRef } from 'react';
+import { createContext, forwardRef, use, useCallback, useMemo, useRef, useState } from 'react';
 import type { HTMLAttributes } from 'react';
 import { mergeRefs } from './internal/merge-refs';
 import { GlassPanel } from './panel';
 
 const radixSlotProps = { asChild: true };
 
+const TABBABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]';
+
+/** What Tab or Shift+Tab reaches from `from` among the visible, tabbable elements in page order. */
+function tabbableFrom(from: HTMLElement, step: 1 | -1) {
+  const order = Array.from(from.ownerDocument.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      element.getClientRects().length > 0 &&
+      !element.closest('[inert], [role="menu"]'),
+  );
+
+  const index = order.indexOf(from);
+
+  return index === -1 ? undefined : order[index + step];
+}
+
+type TabExit = {
+  close: (from: HTMLElement, step: 1 | -1) => void;
+  take: () => HTMLElement | undefined;
+};
+
+const MenuTabContext = createContext<TabExit | null>(null);
+
 /**
  * Menus are non-modal by default, like the WAI-ARIA menu button: the page stays in the
- * accessibility tree and keeps its scroll, while Radix still blocks Tab inside the open
- * menu and closes it when focus leaves. Pass `modal` to lock the page instead.
+ * accessibility tree and keeps its scroll. Tab and Shift+Tab close the menu and move on from its
+ * trigger, as they would have from the trigger itself. Pass `modal` to lock the page instead.
  */
 export function GlassMenu({
+  defaultOpen = false,
   modal = false,
+  onOpenChange,
+  open: openProp,
   ...props
 }: React.ComponentProps<typeof MenuPrimitive.Root>) {
-  return <MenuPrimitive.Root modal={modal} {...props} />;
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const open = openProp ?? ownOpen;
+  // Where Tab sends focus once the menu has closed.
+  const tabTarget = useRef<HTMLElement | undefined>(undefined);
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setOwnOpen(next);
+
+      onOpenChange?.(next);
+    },
+    [onOpenChange, openProp],
+  );
+
+  const tabExit = useMemo<TabExit>(
+    () => ({
+      close: (from, step) => {
+        tabTarget.current = tabbableFrom(from, step);
+        setOpen(false);
+      },
+      take: () => {
+        const target = tabTarget.current;
+
+        tabTarget.current = undefined;
+
+        return target;
+      },
+    }),
+    [setOpen],
+  );
+
+  return (
+    <MenuTabContext value={tabExit}>
+      <MenuPrimitive.Root modal={modal} onOpenChange={setOpen} open={open} {...props} />
+    </MenuTabContext>
+  );
 }
 
 export const GlassMenuTrigger = MenuPrimitive.Trigger;
@@ -35,9 +97,27 @@ export type GlassMenuContentProps = React.ComponentPropsWithoutRef<typeof MenuPr
 };
 
 export const GlassMenuContent = forwardRef<HTMLDivElement, GlassMenuContentProps>(
-  ({ children, className, onInteractOutside, sideOffset = 8, ...props }, forwardedRef) => {
+  (
+    {
+      children,
+      className,
+      onCloseAutoFocus,
+      onInteractOutside,
+      onKeyDown,
+      sideOffset = 8,
+      ...props
+    },
+    forwardedRef,
+  ) => {
     const contentRef = useRef<HTMLDivElement | null>(null);
     const ref = useMemo(() => mergeRefs(contentRef, forwardedRef), [forwardedRef]);
+    const tabExit = use(MenuTabContext);
+
+    const trigger = () => {
+      const triggerId = contentRef.current?.getAttribute('aria-labelledby');
+
+      return triggerId ? contentRef.current?.ownerDocument.getElementById(triggerId) : null;
+    };
 
     return (
       <MenuPrimitive.Portal>
@@ -45,21 +125,38 @@ export const GlassMenuContent = forwardRef<HTMLDivElement, GlassMenuContentProps
           ref={ref}
           sideOffset={sideOffset}
           {...props}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+
+            const target = tabExit?.take();
+
+            if (event.defaultPrevented || !target) return;
+
+            event.preventDefault();
+            target.focus();
+          }}
           onInteractOutside={(event) => {
             onInteractOutside?.(event);
 
-            const content = contentRef.current;
-            const triggerId = content?.getAttribute('aria-labelledby');
-
-            if (!content || !triggerId) return;
-
-            const trigger = content.ownerDocument.getElementById(triggerId);
+            const opener = trigger();
 
             // The trigger already toggles the menu. Its closing layer stays mounted for the
             // exit animation and must not dismiss the same pointer click that reopens it.
-            if (event.target instanceof Node && trigger?.contains(event.target)) {
+            if (event.target instanceof Node && opener?.contains(event.target)) {
               event.preventDefault();
             }
+          }}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+
+            if (event.defaultPrevented || event.key !== 'Tab' || event.altKey || event.ctrlKey) {
+              return;
+            }
+
+            const opener = trigger();
+
+            // Radix keeps Tab inside the menu; this closes it and moves on instead.
+            if (opener && tabExit) tabExit.close(opener, event.shiftKey ? -1 : 1);
           }}
           {...radixSlotProps}
         >

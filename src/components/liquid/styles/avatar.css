@@ -1,0 +1,167 @@
+/* How far each avatar moves from its neighbour as a group fans out. Registered so the cut-aways
+   can follow the avatars while it moves. */
+@property --lg-avatar-fan {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer components {
+  /* A group with a summary: the stack, then one sentence that names it. */
+  .lg-avatar-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+
+  .lg-avatar-summary-text {
+    min-width: 0;
+    color: var(--lg-muted-foreground);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  /* A summary kept for screen readers alone takes no room beside the stack. */
+  .lg-avatar-summary:has(> .lg-avatar-summary-text > .lg-visually-hidden:only-child) {
+    gap: 0;
+  }
+
+  /* The first avatar on top: each one is cut away where the one before it overlaps. */
+  .lg-avatar-group[data-stack='first'] > .lg-avatar:nth-child(n) > .lg-avatar-face {
+    -webkit-mask-image:
+      var(--lg-cut-status, linear-gradient(#000, #000)),
+      var(--lg-cut-previous, linear-gradient(#000, #000));
+    mask-image:
+      var(--lg-cut-status, linear-gradient(#000, #000)),
+      var(--lg-cut-previous, linear-gradient(#000, #000));
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  .lg-avatar-group[data-stack='first'] > .lg-avatar + .lg-avatar > .lg-avatar-face {
+    --lg-cut-previous: radial-gradient(
+      circle at
+        calc(
+          (var(--lg-avatar-overlap, var(--lg-avatar-size) * 0.2)) - var(--lg-avatar-size) * 0.5 -
+            var(--lg-avatar-fan)
+        )
+        50%,
+      transparent calc(var(--lg-avatar-size) / 2 + 2px),
+      #000 calc(var(--lg-avatar-size) / 2 + 2.5px)
+    );
+  }
+
+  [dir='rtl'] .lg-avatar-group[data-stack='first'] > .lg-avatar + .lg-avatar > .lg-avatar-face {
+    --lg-cut-previous: radial-gradient(
+      circle at
+        calc(
+          var(--lg-avatar-size) * 1.5 - (var(--lg-avatar-overlap, var(--lg-avatar-size) * 0.2)) +
+            var(--lg-avatar-fan)
+        )
+        50%,
+      transparent calc(var(--lg-avatar-size) / 2 + 2px),
+      #000 calc(var(--lg-avatar-size) / 2 + 2.5px)
+    );
+  }
+
+  /* Fanning out: each avatar moves one step further than the one before, and the cut-aways move
+     with their neighbours, so the gap between two avatars stays even. */
+  .lg-avatar-group[data-spread] {
+    --lg-avatar-fan-direction: 1;
+    transition: --lg-avatar-fan 220ms var(--lg-ease-in);
+  }
+
+  [dir='rtl'] .lg-avatar-group[data-spread] {
+    --lg-avatar-fan-direction: -1;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar {
+    transform: translateX(
+      calc(var(--lg-avatar-step, 0) * var(--lg-avatar-fan) * var(--lg-avatar-fan-direction))
+    );
+  }
+
+  .lg-avatar-group[data-spread]:not([data-stack='first'])
+    > .lg-avatar:not(:last-child)
+    > .lg-avatar-face {
+    --lg-cut-next: radial-gradient(
+      circle at
+        calc(
+          var(--lg-avatar-size) * 1.5 - (var(--lg-avatar-overlap, var(--lg-avatar-size) * 0.2)) +
+            var(--lg-avatar-fan)
+        )
+        50%,
+      transparent calc(var(--lg-avatar-size) / 2 + 2px),
+      #000 calc(var(--lg-avatar-size) / 2 + 2.5px)
+    );
+  }
+
+  [dir='rtl']
+    .lg-avatar-group[data-spread]:not([data-stack='first'])
+    > .lg-avatar:not(:last-child)
+    > .lg-avatar-face {
+    --lg-cut-next: radial-gradient(
+      circle at
+        calc(
+          (var(--lg-avatar-overlap, var(--lg-avatar-size) * 0.2)) - var(--lg-avatar-size) * 0.5 -
+            var(--lg-avatar-fan)
+        )
+        50%,
+      transparent calc(var(--lg-avatar-size) / 2 + 2px),
+      #000 calc(var(--lg-avatar-size) / 2 + 2.5px)
+    );
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(2) {
+    --lg-avatar-step: 1;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(3) {
+    --lg-avatar-step: 2;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(4) {
+    --lg-avatar-step: 3;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(5) {
+    --lg-avatar-step: 4;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(6) {
+    --lg-avatar-step: 5;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(7) {
+    --lg-avatar-step: 6;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(8) {
+    --lg-avatar-step: 7;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(9) {
+    --lg-avatar-step: 8;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(10) {
+    --lg-avatar-step: 9;
+  }
+
+  .lg-avatar-group[data-spread] > .lg-avatar:nth-child(n + 11) {
+    --lg-avatar-step: 10;
+  }
+
+  /* The fan springs open and eases shut, a little faster. Reduced motion keeps it closed. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .lg-avatar-group[data-spread]:hover {
+      --lg-avatar-fan: 4px;
+      transition: --lg-avatar-fan 420ms var(--lg-spring);
+    }
+
+    [data-lg-reduce-motion='1'] .lg-avatar-group[data-spread]:hover {
+      --lg-avatar-fan: 0px;
+    }
+  }
+}

@@ -1,7 +1,8 @@
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
 import clsx from 'clsx';
-import { Children, forwardRef } from 'react';
+import { Children, forwardRef, useId } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
+import './styles/avatar.css';
 
 export type GlassAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -81,23 +82,31 @@ export type GlassAvatarGroupProps = HTMLAttributes<HTMLDivElement> & {
   max?: number;
   /** Sizes every avatar in the group. */
   size?: GlassAvatarSize;
+  /**
+   * Text beside the group that also names it, such as "1,204 joined this week". The avatars
+   * then go quiet, so a screen reader hears one sentence.
+   */
+  summary?: ReactNode;
+  /** Which avatar is on top where two overlap. */
+  stack?: 'first' | 'last';
+  /** Fans the avatars a few pixels apart on hover. */
+  spread?: boolean;
 };
 
-/** Avatars stacked edge to edge, each cut away where the next one overlaps it. */
+/** Avatars stacked edge to edge, each cut away where its neighbour overlaps it. */
 export const GlassAvatarGroup = forwardRef<HTMLDivElement, GlassAvatarGroupProps>(
-  ({ children, className, max, size = 'md', ...props }, forwardedRef) => {
+  (
+    { children, className, max, size = 'md', spread = false, stack = 'last', summary, ...props },
+    forwardedRef,
+  ) => {
+    const summaryId = useId();
     const items = Children.toArray(children);
     const shown = max === undefined ? items : items.slice(0, Math.max(0, max));
     const hidden = items.length - shown.length;
+    const named = summary !== undefined && summary !== null && summary !== false;
 
-    return (
-      <div
-        role="group"
-        {...props}
-        ref={forwardedRef}
-        className={clsx('lg-avatar-group', className)}
-        data-size={size}
-      >
+    const avatars = (
+      <>
         {shown}
         {hidden > 0 ? (
           <span aria-label={`${hidden} more`} className="lg-avatar" data-size={size} role="img">
@@ -106,6 +115,45 @@ export const GlassAvatarGroup = forwardRef<HTMLDivElement, GlassAvatarGroupProps
             </span>
           </span>
         ) : null}
+      </>
+    );
+
+    if (!named) {
+      return (
+        <div
+          role="group"
+          {...props}
+          ref={forwardedRef}
+          className={clsx('lg-avatar-group', className)}
+          data-size={size}
+          data-spread={spread || undefined}
+          data-stack={stack}
+        >
+          {avatars}
+        </div>
+      );
+    }
+
+    return (
+      <div
+        aria-labelledby={summaryId}
+        role="group"
+        {...props}
+        ref={forwardedRef}
+        className={clsx('lg-avatar-summary', className)}
+      >
+        <span
+          aria-hidden
+          className="lg-avatar-group"
+          data-size={size}
+          data-spread={spread || undefined}
+          data-stack={stack}
+        >
+          {avatars}
+        </span>
+        <span className="lg-avatar-summary-text" id={summaryId}>
+          {summary}
+        </span>
       </div>
     );
   },

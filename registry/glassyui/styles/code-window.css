@@ -1,0 +1,228 @@
+@layer components {
+  /* An AppWindow whose body is a legibility tint behind the code. Every colour is a token, so
+     a page can retheme the code without touching the rules. */
+  .lg-glass-surface.lg-code-window {
+    --lg-app-window-bar-height: 56px;
+    --lg-code-font-size: 14px;
+    --lg-code-line-height: 24px;
+    --lg-code-padding: 20px;
+    --lg-code-ink: #e8e8ec;
+    --lg-code-gutter: #8e8e96;
+    --lg-code-keyword: #6fe3b8;
+    --lg-code-string: #e6cf9e;
+    --lg-code-number: #c9adff;
+    --lg-code-comment: #8e8e96;
+    --lg-code-function: #8ccaff;
+    --lg-code-type: #f5f5f7;
+    --lg-code-property: #c9d1d9;
+    --lg-code-variable: #c9adff;
+    --lg-code-punctuation: #a1a1aa;
+    --lg-code-caret: var(--lg-code-keyword);
+  }
+
+  [data-lg-theme='light'] .lg-glass-surface.lg-code-window {
+    --lg-code-ink: #222224;
+    --lg-code-gutter: #66666a;
+    --lg-code-keyword: #0a7a52;
+    --lg-code-string: #8a5a00;
+    --lg-code-number: #6a4cf0;
+    --lg-code-comment: #66666a;
+    --lg-code-function: #005ec6;
+    --lg-code-type: #222224;
+    --lg-code-property: #3d4a5c;
+    --lg-code-variable: #6a4cf0;
+    --lg-code-punctuation: #55555a;
+  }
+
+  .lg-code-window > .lg-app-window-bar {
+    padding: 0 12px 0 18px;
+  }
+
+  .lg-code-window-file {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    color: var(--lg-muted-foreground);
+    font-family: var(--lg-app-window-mono);
+    font-size: 12.5px;
+  }
+
+  .lg-code-window-file > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lg-code-window-file > svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+  }
+
+  .lg-glass-surface.lg-code-window-tabs {
+    width: auto;
+    padding: 3px;
+    font-size: 13px;
+  }
+
+  .lg-code-window-tabs > .lg-tabs-trigger {
+    flex: none;
+    height: 30px;
+    padding: 0 14px;
+  }
+
+  .lg-code-window .lg-app-window-body {
+    container: lg-code-window / inline-size;
+  }
+
+  /* The panel scrolls sideways itself, so focusing it lets the keyboard scroll the code. */
+  .lg-code-window-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    min-height: calc(
+      var(--lg-code-min-lines, 1) * var(--lg-code-line-height) + 2 * var(--lg-code-padding)
+    );
+    padding: var(--lg-code-padding);
+    overflow-x: auto;
+    color: var(--lg-code-ink);
+    font-family: var(--lg-app-window-mono);
+    font-size: var(--lg-code-font-size);
+    line-height: var(--lg-code-line-height);
+    outline: none;
+  }
+
+  .lg-code-window-panel[data-line-numbers] {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-left: calc(var(--lg-code-padding) / 2);
+  }
+
+  .lg-code-window-panel:focus-visible {
+    outline: 2px solid var(--lg-focus-ring);
+    outline-offset: -3px;
+  }
+
+  .lg-code-window-gutter {
+    min-width: 2ch;
+    margin: 0;
+    padding: 0;
+    color: var(--lg-code-gutter);
+    font-variant-numeric: tabular-nums;
+    list-style: none;
+    text-align: right;
+    user-select: none;
+  }
+
+  .lg-code-window-pre {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    tab-size: 4;
+    white-space: pre;
+  }
+
+  .lg-code-window-pre code {
+    font: inherit;
+  }
+
+  .lg-code-window-pre [data-token='keyword'] {
+    color: var(--lg-code-keyword);
+  }
+
+  .lg-code-window-pre [data-token='string'] {
+    color: var(--lg-code-string);
+  }
+
+  .lg-code-window-pre [data-token='number'] {
+    color: var(--lg-code-number);
+  }
+
+  .lg-code-window-pre [data-token='comment'] {
+    color: var(--lg-code-comment);
+    font-style: italic;
+  }
+
+  .lg-code-window-pre [data-token='function'] {
+    color: var(--lg-code-function);
+  }
+
+  .lg-code-window-pre [data-token='type'] {
+    color: var(--lg-code-type);
+    font-weight: 500;
+  }
+
+  .lg-code-window-pre [data-token='property'] {
+    color: var(--lg-code-property);
+  }
+
+  .lg-code-window-pre [data-token='variable'] {
+    color: var(--lg-code-variable);
+  }
+
+  .lg-code-window-pre [data-token='punctuation'] {
+    color: var(--lg-code-punctuation);
+  }
+
+  .lg-code-window-caret {
+    display: inline-block;
+    width: 0.58em;
+    height: 1.2em;
+    margin-left: 1px;
+    border-radius: 1px;
+    background: var(--lg-code-caret);
+    vertical-align: -0.24em;
+  }
+
+  .lg-code-window-footer {
+    border-top: 1px solid color-mix(in srgb, var(--lg-foreground) 7%, transparent);
+  }
+
+  /* Code that will type in waits, hidden, for scripts, rather than showing whole and blanking
+     when they start. Without scripting, or with reduced motion, it is simply there. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    :root:not([data-lg-reduce-motion='1'])
+      .lg-code-window[data-type-in='pending']
+      :is(.lg-code-window-pre, .lg-code-window-gutter) {
+      visibility: hidden;
+    }
+  }
+
+  /* A narrow bar drops a tabbed window's file name before the tabs and the copy button. A
+     window without tabs keeps its name, which is all its bar says. */
+  @container lg-app-window-bar (max-width: 520px) {
+    .lg-code-window:has(.lg-code-window-tabs) .lg-code-window-file {
+      display: none;
+    }
+
+    .lg-code-window-tabs > .lg-tabs-trigger {
+      padding: 0 11px;
+    }
+  }
+
+  @container lg-code-window (max-width: 480px) {
+    .lg-code-window-panel,
+    .lg-code-window-panel[data-line-numbers] {
+      --lg-code-font-size: 12px;
+      --lg-code-line-height: 21px;
+      --lg-code-padding: 16px;
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--lg-code-padding);
+    }
+
+    .lg-code-window-gutter {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lg-code-window-caret {
+      background: CanvasText;
+    }
+  }
+}

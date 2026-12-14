@@ -19,6 +19,7 @@ import {
   type GlassyUiPreferences,
   type GlassyUiTheme,
 } from '../../lib/liquid/preferences';
+import { AnnouncerProvider } from './internal/announcer';
 
 type PreferenceState = Required<GlassyUiPreferences>;
 
@@ -77,14 +78,19 @@ function warnPreferenceFailure(message: string, cause: unknown) {
   console.warn(message, cause);
 }
 
+// A key set to undefined is a cleared choice, so the base shows through: setPreferences({
+// theme: undefined }) follows the system theme again, and the stored theme is dropped.
 function mergePreferences(
   base: PreferenceState,
   next: Partial<GlassyUiPreferences>,
 ): PreferenceState {
-  return {
-    ...base,
-    ...next,
-  };
+  const merged = { ...base };
+
+  for (const [key, value] of Object.entries(next)) {
+    if (value !== undefined) Object.assign(merged, { [key]: value });
+  }
+
+  return merged;
 }
 
 function readSystemPreferences(): SystemPreferenceState {
@@ -129,7 +135,7 @@ function readInitialPreferenceSources(): PreferenceSources {
 /**
  * Holds the glass preferences and applies them to the document. `defaultTheme` is the theme a
  * visitor sees until they choose one, whatever their system prefers; leave it out to follow the
- * system setting.
+ * system setting. It also renders the one polite live region that `useAnnounce` speaks through.
  */
 export function PreferencesProvider({
   children,
@@ -220,7 +226,11 @@ export function PreferencesProvider({
     [preferences, update],
   );
 
-  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
+  return (
+    <PreferencesContext.Provider value={value}>
+      <AnnouncerProvider>{children}</AnnouncerProvider>
+    </PreferencesContext.Provider>
+  );
 }
 
 export function useOptionalPreferences() {

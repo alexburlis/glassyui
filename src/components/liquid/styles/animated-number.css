@@ -1,0 +1,86 @@
+@layer components {
+  /* A figure that rolls or counts. It has no material of its own and sits on panes and
+     slabs; the reels hold no glass, so they may clip their strips. */
+  .lg-number {
+    --lg-number-duration: 760ms;
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lg-number-figure {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  /* Keeps spaces at the edges of an affix or symbol, which a flex item would drop. */
+  .lg-number-affix,
+  .lg-number-symbol {
+    white-space: pre;
+  }
+
+  /* The ghost digit sets the reel's height and, until the digits are measured, its width. */
+  .lg-number-ghost {
+    visibility: hidden;
+  }
+
+  .lg-number-reel {
+    position: relative;
+    display: inline-block;
+    width: var(--lg-number-width, auto);
+    /* Clip above and below only, so overhanging glyphs keep their sides. */
+    clip-path: inset(0 -0.12em);
+  }
+
+  /* Each strip holds 0 to 9; one step of 10% shows the next digit. */
+  .lg-number-strip {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    translate: 0 calc(var(--lg-number-digit) * -10%);
+  }
+
+  .lg-number-strip > span {
+    display: block;
+  }
+
+  .lg-number[data-state='rolling'] .lg-number-strip {
+    transition: translate var(--lg-number-duration) var(--lg-spring) var(--lg-number-delay, 0ms);
+  }
+
+  .lg-number[data-state='rolling'] .lg-number-reel {
+    transition: width var(--lg-number-duration) var(--lg-spring) var(--lg-number-delay, 0ms);
+  }
+
+  /* A reel that appears mid-roll, or every reel of a roll on mount, starts at its first digit
+     and opens from nothing. On mount this runs before scripts load. */
+  @starting-style {
+    .lg-number[data-state='rolling'] .lg-number-strip {
+      translate: 0 calc(var(--lg-number-from, 0) * -10%);
+    }
+
+    .lg-number[data-state='rolling'] .lg-number-reel {
+      width: 0;
+    }
+  }
+
+  /* Counting: the final figure holds the width and the count settles against its end. */
+  .lg-number[data-mode='count'] > .lg-number-figure {
+    display: inline-grid;
+  }
+
+  .lg-number[data-mode='count'] > .lg-number-figure > * {
+    grid-area: 1 / 1;
+    justify-self: end;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-number[data-state='rolling'] :is(.lg-number-strip, .lg-number-reel) {
+      transition: none;
+    }
+  }
+}

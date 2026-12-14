@@ -73,6 +73,14 @@ function withLabel(children: ReactNode) {
   );
 }
 
+// Firefox throws when it is asked to release a pointer that is no longer active, as a touch is
+// by the pointerleave that follows its pointerup, so only a capture still held is released.
+function releaseCapture(event: React.PointerEvent<HTMLElement>) {
+  const target = event.currentTarget;
+
+  if (target.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+}
+
 export const GlassButton = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -138,11 +146,7 @@ export const GlassButton = forwardRef<HTMLButtonElement, ButtonProps>(
     const handlePointerLeave = useCallback(
       (event: React.PointerEvent<HTMLButtonElement>) => {
         onPointerLeave?.(event);
-
-        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-
+        releaseCapture(event);
         releasePress(event.currentTarget);
       },
       [onPointerLeave, releasePress],
@@ -151,11 +155,7 @@ export const GlassButton = forwardRef<HTMLButtonElement, ButtonProps>(
     const handlePointerCancel = useCallback(
       (event: React.PointerEvent<HTMLButtonElement>) => {
         onPointerCancel?.(event);
-
-        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-
+        releaseCapture(event);
         releasePress(event.currentTarget);
       },
       [onPointerCancel, releasePress],
@@ -182,15 +182,10 @@ export const GlassButton = forwardRef<HTMLButtonElement, ButtonProps>(
     const handlePointerUp = useCallback(
       (event: React.PointerEvent<HTMLButtonElement>) => {
         onPointerUp?.(event);
-
-        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-
-        event.currentTarget.style.setProperty('--lg-press', '0');
-        event.currentTarget.dataset.pressed = 'false';
+        releaseCapture(event);
+        releasePress(event.currentTarget);
       },
-      [onPointerUp],
+      [onPointerUp, releasePress],
     );
 
     const handleBlur = useCallback(

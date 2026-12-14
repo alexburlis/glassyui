@@ -52,6 +52,22 @@ const components = [
   'glass-logo-reveal',
   'glass-laptop',
   'glass-phone-duo',
+  'glass-animated-number',
+  'glass-copy-field',
+  'glass-store-button',
+  'glass-sidebar',
+  'glass-timeline',
+  'glass-line-chart',
+  'glass-uptime-bar',
+  'glass-data-table',
+  'glass-pricing-table',
+  'glass-comparison-table',
+  'glass-bento-grid',
+  'glass-marquee',
+  'glass-quote',
+  'glass-app-window',
+  'glass-code-window',
+  'glass-phone',
 ];
 
 const modes = [
