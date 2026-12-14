@@ -4489,7 +4489,7 @@ main :focus {
   gap: var(--template-gap);
 }
 
-/* The first release's cards share their row with the Pro tile. */
+/* The featured cards share their row with the Pro tile. */
 .template-row > .template-grid {
   display: contents;
 }
@@ -4750,7 +4750,7 @@ a.template-card:hover .template-card-title {
   color: #b02d14;
 }
 
-/* The Pro card's colours, in both themes. Beside the first release it is as tall as their cards,
+/* The Pro card's colours, in both themes. Beside the featured pair it is as tall as their cards,
    and three of the remaining templates fan out of it in glass windows. */
 .template-pro-tile {
   --tile-padding: clamp(20px, 6.2cqi, 24px);
@@ -4789,7 +4789,7 @@ a.template-card:hover .template-card-title {
   overflow: clip;
 }
 
-/* Beside the first release the cards set the row's height and the fan takes what the copy
+/* Beside the featured pair the cards set the row's height and the fan takes what the copy
    leaves. */
 @media (min-width: 1024px) {
   .template-pro-fan {

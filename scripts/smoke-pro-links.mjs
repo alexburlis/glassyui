@@ -299,6 +299,17 @@ try {
 
       const section = page.locator('.template-gallery');
 
+      const lead = await page
+        .locator(gallery.name === 'home' ? '#templates .home-section-lead' : 'main .home-lead')
+        .innerText();
+
+      assert.match(
+        lead,
+        /With Pro, download all 12 Next\.js projects\./,
+        `${label}: current Pro offer`,
+      );
+      assert.doesNotMatch(lead, /pre[\s\p{Dash_Punctuation}]?order/iu);
+
       await section.scrollIntoViewIfNeeded();
 
       const layout = await section.evaluate((node) => {

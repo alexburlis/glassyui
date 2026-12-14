@@ -46,7 +46,7 @@ Static checks complement the real installed-consumer and browser flows; they do
 not replace those flows. Physical devices establish native glass and haptic
 claims separately from Expo bundle compatibility.
 
-This repository launches the free library and docs. The Pro preorder app, terms,
+This repository launches the free library and docs. The Pro library, terms,
 checkout and commercial device/payment checks belong to the separate private
 `glassyui-pro` repository. Payment verification does not block publication of
 the free MIT source. Public Pro links and advertising remain here; keep
@@ -134,7 +134,7 @@ The clean installed-consumer gate also reproduces providerless system Reduce
 Transparency in Chrome and command-menu focus scrolling in all three browsers.
 The native platform check reads the actual copied installation recipe at desktop
 and mobile widths. The public Pro-links smoke checks redirects, legal links and
-the gallery teaser. It does not serve or verify the private preorder app.
+the gallery teaser. It does not serve or verify the private Pro app.
 
 The consent browser gate intercepts analytics transport locally; it needs no
 provider credentials. The three isolated checks above protect server consent

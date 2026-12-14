@@ -3,7 +3,7 @@ import { SiteFooter } from '@/components/site/site-footer';
 import { SiteNav } from '@/components/site/site-nav';
 import { TemplateGallery } from '@/components/site/template-gallery';
 import { shareCard, shareMetadata } from '@/lib/share';
-import { FREE_CARDS, PRO_CARDS } from '@/lib/template-gallery';
+import { FREE_CARDS, PRO_CARDS, TEMPLATE_GALLERY_LEAD } from '@/lib/template-gallery';
 
 const title = 'Glass landing page templates for React';
 
@@ -34,8 +34,7 @@ export default function TemplatesPage() {
             Start from a whole page.
           </h1>
           <p className="home-lead">
-            Landing page templates built from Glassy UI components. Free ones install in one
-            command. Pre&#8209;order Pro to get new ones first.
+            Landing page templates built from Glassy UI components. {TEMPLATE_GALLERY_LEAD}
           </p>
         </section>
         <div className="templates-gallery">
