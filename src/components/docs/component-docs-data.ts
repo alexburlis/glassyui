@@ -41,8 +41,13 @@ export type ComponentDoc = {
   dependencies: string[];
   description: string;
   directFiles: string[];
-  /** `live` shows the example running above its code. */
-  examples: Array<{ code: string; live?: 'fixed-wallpaper'; title: string }>;
+  /**
+   * `live` shows the example running above its code. The painted backdrop runs
+   * src/components/examples/painted-scene-example.tsx and shows that file.
+   */
+  examples: Array<
+    { title: string } & ({ code: string; live?: 'fixed-wallpaper' } | { live: 'painted-backdrop' })
+  >;
   /** A guide that walks through the component, linked from its page. */
   guide?: string;
   id: string;
@@ -4194,6 +4199,7 @@ export function ActiveUsers() {
   label="API latency, last minute"
 />`,
       },
+      { title: 'Paint a moving backdrop', live: 'painted-backdrop' },
     ],
     api: [
       {
@@ -5464,17 +5470,24 @@ export default function Page() {
         props: [
           {
             name: 'backdrop',
-            type: 'string',
+            type: 'string | GlassSceneBackdropPainter',
             default: '—',
             description:
-              'The image the glass refracts: a URL, or a CSS url() or var() value. Without it, or --lg-scene-backdrop in CSS, the scene keeps its CSS glass.',
+              'What the glass refracts: an image URL or a CSS url() or var() value, or a function that paints it on a canvas in CSS pixels. Without it, or --lg-scene-backdrop in CSS, the scene keeps its CSS glass.',
+          },
+          {
+            name: 'backdropFps',
+            type: 'number',
+            default: '0',
+            description:
+              'Repaints a painted backdrop this many times a second while the scene is on screen and motion is allowed. 0 paints it only when it mounts or resizes and when the painter changes.',
           },
           {
             name: 'backdropSpace',
             type: "'local' | 'viewport'",
             default: "'local'",
             description:
-              'local covers the scene with the backdrop; viewport pins it to the viewport, like background-attachment: fixed.',
+              'local covers the scene with the backdrop; viewport pins it to the viewport, like background-attachment: fixed. A painted backdrop always covers the scene.',
           },
           {
             name: 'flow',
@@ -5500,6 +5513,20 @@ export default function Page() {
             type: 'number',
             default: '28 × (0.6 + 0.4 × thickness preference)',
             description: 'Width of the curved rim in CSS pixels.',
+          },
+          {
+            name: 'optics.dome',
+            type: 'number',
+            default: '0',
+            description:
+              'Curves each face like a lens, so it magnifies the backdrop and bows the lines behind it. The slope at the middle of its longer edges; 0 keeps it flat.',
+          },
+          {
+            name: 'optics.viewer',
+            type: 'number',
+            default: '0',
+            description:
+              'How far the eye sits from the screen in CSS pixels, looking from the middle of the viewport, so the glass shows parallax and shifts as the page scrolls. 2688 is the CSS reference viewing distance; 0 looks straight down from infinitely far.',
           },
           {
             name: 'optics.dispersion',
@@ -5540,10 +5567,30 @@ export default function Page() {
           },
         ],
       },
+      {
+        name: 'data-lg-scene-well',
+        description:
+          'Lowers a rounded pocket into the glass around any element inside a pane, so the rim bends the backdrop like a groove cut into the block. The element keeps its own look; a scene draws up to eight.',
+        extends: 'An attribute on any element inside a pane',
+        props: [
+          {
+            name: '--lg-scene-well-depth',
+            type: 'length',
+            default: '10px',
+            description: 'How far the pocket sinks into the glass.',
+          },
+          {
+            name: '--lg-scene-well-bevel',
+            type: 'length',
+            default: '8px',
+            description: 'Width of the rim just outside the element, where the glass bends.',
+          },
+        ],
+      },
     ],
-    types: ['GlassSceneProps', 'GlassSceneOptics', 'GlassDropProps'],
+    types: ['GlassSceneProps', 'GlassSceneOptics', 'GlassSceneBackdropPainter', 'GlassDropProps'],
     requires:
-      'WebGL2 and a backdrop image from your origin or served with CORS. Without either, every piece keeps its CSS glass.',
+      'WebGL2 and a backdrop: an image from your origin or served with CORS, or a painted one. Without them, every piece keeps its CSS glass.',
     accessibility:
       'Scene glass keeps text in its --lg-scene-ink colour at 4.5:1 contrast over any backdrop; set --lg-scene-ink to transparent on custom glass that carries no text.',
     pageToc: standardToc,

@@ -2,6 +2,9 @@
 @import '../styles/liquid.css';
 @import '../styles/analytics-consent.css';
 
+/* Its classes style only the palette preview's frame, from its own stylesheet. */
+@source not '../components/docs/palette-preview-stock.tsx';
+
 /*
   Site styles. The library owns every --lg-* token and .lg-* class; the site
   adds the documentation site around it. These rules are unlayered, so they win
@@ -3001,6 +3004,110 @@ main :focus {
   line-height: 1.5;
 }
 
+/* The shadcn-theme guide's palette preview. The page inside its frame is styled only by
+   public/guides/shadcn-theme/palette-preview.css; these rules place the controls around it. */
+.docs-palette {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.docs-palette-input {
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+:is(.docs-palette-status, .docs-palette-hint) {
+  margin: 0;
+  color: var(--site-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:is(.docs-palette-errors, .docs-palette-notes) {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.docs-palette-errors {
+  color: var(--lg-invalid);
+}
+
+.docs-palette-notes {
+  color: var(--site-text-2);
+}
+
+.docs-palette-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.docs-palette-tint {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: 12px;
+  color: var(--site-text-2);
+  font-size: 14px;
+}
+
+.docs-palette-tint-slider {
+  flex: 1;
+  min-width: 120px;
+}
+
+.docs-palette-tint output {
+  min-width: 4ch;
+  color: var(--site-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.docs-palette-frame {
+  position: relative;
+}
+
+/* Until the frame measures its page, it holds about the height that page will take. */
+.docs-palette-frame iframe {
+  display: block;
+  width: 100%;
+  height: 2200px;
+  border: 1px solid var(--site-hairline);
+  border-radius: 16px;
+  background: var(--site-tile);
+}
+
+@media (min-width: 640px) {
+  .docs-palette-frame iframe {
+    height: 1160px;
+  }
+}
+
+.docs-palette-stale {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--site-tile);
+  box-shadow: 0 0 0 1px var(--site-hairline);
+  color: var(--site-text);
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 .docs-section > h3 {
   margin-top: 28px;
   font-size: 19px;
@@ -4494,10 +4601,6 @@ main :focus {
   display: contents;
 }
 
-.template-grid[data-group='more'] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 /* One label for all the remaining templates, with a rule running out to the edge. */
 .template-subgroup {
   display: flex;
@@ -4904,9 +5007,8 @@ a.template-card:hover .template-card-title {
 }
 
 @media (max-width: 1023px) {
-  .template-grid,
-  .template-row,
-  .template-grid[data-group='more'] {
+  .template-grid:not([data-group='more']),
+  .template-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

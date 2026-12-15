@@ -62,8 +62,10 @@ jobs:
         run: |
           pnpm registry:check-generated
           pnpm check:registry
+          node scripts/build-palette-preview.mjs --check
           pnpm check:dead-code
           pnpm test:braces-security
+          pnpm test:palette-input
           pnpm test:analytics-consent
           pnpm test:error-reports
           pnpm test:error-startup

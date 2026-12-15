@@ -37,7 +37,17 @@ const FREE_TEMPLATES = [
 
 const PRO_FEATURED = ['Northstar', 'Tempo'];
 
-const PRO_MORE = ['Relay', 'Quill', 'Penny', 'Orbit', 'Beacon', 'Tally', 'Cohort', 'Hush'];
+const PRO_MORE = [
+  'Relay',
+  'Quill',
+  'Penny',
+  'Orbit',
+  'Beacon',
+  'Tally',
+  'Cohort',
+  'Hush',
+  'FluxEdit',
+];
 
 const artifactDirectory = path.resolve(artifactArgument);
 
@@ -278,7 +288,7 @@ try {
 
   // The templates, on their own page and in the home page's section: the free ones first, then
   // Pro's under their own heading, with the featured pair beside the Pro tile and the remaining ones
-  // under one label, four to a row on a wide screen and two below. A phone shows each row as a
+  // under one label, three to a row on larger screens. A phone shows each row as a
   // shelf to swipe through instead. Every template rises in a window out of its stage, showing most
   // of its poster. A Pro card opens one dialog that sells Pro and switches between the Pro
   // templates, and the page never scrolls sideways. The group titles sit one level under the
@@ -305,7 +315,7 @@ try {
 
       assert.match(
         lead,
-        /With Pro, download all 12 Next\.js projects\./,
+        /With Pro, download all 13 Next\.js projects\./,
         `${label}: current Pro offer`,
       );
       assert.doesNotMatch(lead, /pre[\s\p{Dash_Punctuation}]?order/iu);
@@ -394,7 +404,7 @@ try {
 
       for (const name of [...PRO_FEATURED, ...PRO_MORE]) {
         const card = cards.get(name);
-        const slug = name.toLowerCase();
+        const slug = name === 'FluxEdit' ? 'flux-edit' : name.toLowerCase();
         // The remaining templates share the label above them instead.
 
         assert.equal(card.tag, 'A', `${label}: ${name} is one link`);
@@ -467,7 +477,7 @@ try {
       );
       assert.deepEqual(
         cardsPerRow(PRO_MORE),
-        wide ? [4, 4] : phone ? [8] : [2, 2, 2, 2],
+        phone ? [9] : [3, 3, 3],
         `${label}: remaining columns`,
       );
       assert.deepEqual(
@@ -486,7 +496,7 @@ try {
 
       assert.equal(tile.href, PRO, `${label}: the Pro tile leads to the Pro site`);
       assert.equal(tile.source, 'template', `${label}: the Pro tile counts as a template link`);
-      assert.match(tile.text, /12 Pro templates, one price/);
+      assert.match(tile.text, /13 Pro templates, one price/);
       assert.equal(
         layout.priceElsewhere,
         false,
@@ -623,7 +633,7 @@ try {
         await dialog.evaluate(
           (node) => document.getElementById(node.getAttribute('aria-describedby'))?.textContent,
         ),
-        'Download Northstar as one of 12 templates included with Pro.',
+        'Download Northstar as one of 13 templates included with Pro.',
         `${label}: the dialog says what buying Pro gets`,
       );
 

@@ -39,6 +39,18 @@ export type SceneOptics = {
   /** Width of the curved rim in CSS pixels. */
   bevel: number;
   /**
+   * Curves each pane's face like a lens, so it magnifies what lies behind and bows straight
+   * lines across it. The face's slope at the middle of its longer edges. 0 keeps it flat.
+   */
+  dome: number;
+  /**
+   * How far the eye sits from the screen, in CSS pixels, looking from the middle of the viewport.
+   * Glass then shows the parallax and oblique bending real glass shows from there, and it shifts
+   * as the page scrolls. The CSS reference pixel, a ninety-sixth of an inch seen from 28 inches,
+   * puts the eye 2688 pixels away. 0 views it from infinitely far, straight down everywhere.
+   */
+  viewer: number;
+  /**
    * Spreads the refractive index by 0.4 times this value from red to violet
    * light. Flint glass spreads it by about 0.05. 0 turns it off.
    */
@@ -57,6 +69,8 @@ export type SceneSettings = {
 
 export type SceneRenderer = {
   update: (settings: SceneSettings) => void;
+  /** The scene repainted its canvas backdrop: the glass takes the new picture on its next frame. */
+  backdropChanged: () => void;
   destroy: () => void;
 };
 
@@ -70,6 +84,11 @@ type SceneRendererOptions = {
 
 const MAX_PANES = 24;
 
+// Pockets lowered into a pane's glass around the elements that ask for one.
+const MAX_WELLS = 8;
+
+const WELL = '[data-lg-scene-well]';
+
 // The loop keeps drawing this long after the last sign of change, so a
 // transition that starts a frame late still gets every frame.
 const TAIL_MS = 400;
@@ -78,7 +97,7 @@ const TAIL_MS = 400;
 // phone's GPU memory.
 const MAX_PIXELS = 4_200_000;
 
-const MAX_TEXTURE = 4096;
+export const MAX_TEXTURE = 4096;
 
 // The light sits above the top left, where interfaces conventionally light their surfaces.
 const LIGHT = (() => {
@@ -122,6 +141,10 @@ const BACKDROP = 'data-lg-scene-backdrop';
 const SCALE = 'data-lg-scene-scale';
 
 const ACTIVE = 'data-lg-scene';
+
+// What the renderer writes itself, so writing it never wakes the renderer. A well's attribute
+// shares the prefix and is the page's own.
+const OWN_ATTRIBUTES = new Set([ACTIVE, RENDERER, STATE, BACKDROP, SCALE]);
 
 const warned = new Set<string>();
 
@@ -168,6 +191,18 @@ const CENTROID = [1, 2, 3].map(
     BANDS.reduce((sum, band) => sum + band[channel], 0),
 );
 
+// A domed face is cut from an ellipsoid whose semi-axes are √LENS_REACH times the pane's half
+// sizes, so the lens spans every corner. LENS_EDGE and LENS_CORNER are the ellipsoid's height
+// over the middle of an edge and over a corner as shares of its peak, and a dome of 1 rises
+// LENS_PEAK times the pane's shorter half size above its corners.
+const LENS_REACH = 3;
+
+const LENS_EDGE = Math.sqrt(1 - 1 / LENS_REACH);
+
+const LENS_CORNER = Math.sqrt(1 - 2 / LENS_REACH);
+
+const LENS_PEAK = LENS_REACH * LENS_EDGE * (1 - LENS_CORNER);
+
 // Each vertex carries a cell corner and the mask of panes that can reach the
 // cell. The mask is an integer, so it goes to the fragment shader flat.
 const VERTEX_SHADER = `#version 300 es
@@ -189,20 +224,42 @@ void main() {
  *   takes on the look of both sides. A pane can change the fold only within
  *   about k of the others, so a cell folds just the panes whose shadow and
  *   bridges can reach it.
- * - Height: with s the depth inside the edge and u = s / W across a bevel of
- *   width W, the surface rises as f(u) = (1 - (1 - u)^4)^(1/4): vertical at
- *   the edge, flat from u = 1. The slab is z = T (0.3 + 0.7 f) thick and its
- *   slope is 0.7 T / W · f'(u).
- * - Refraction: the view ray (0, 0, -1) bends through the surface normal into
- *   the glass (GLSL refract, eta = 1 / n), crosses the slab, bends again at
- *   the flat underside, where n sin θ = sin θ', and crosses an air gap to the
- *   backdrop. The rim bends rays toward the middle, so it magnifies the
- *   backdrop beneath it; past the steepest point the shift turns back, which
- *   gives the mirrored strip real glass shows at its edge. The flat face
- *   shows the backdrop in place.
- * - Total internal reflection: the underside's exact Fresnel term rises to 1
- *   at the critical angle, sin θ = 1 / n, and the backdrop fades into the
- *   surroundings the glass reflects back up.
+ * - Height: one surface, so every normal is the true normal of the height and
+ *   every path the true thickness. With s the depth inside the edge and
+ *   u = s / W across a bevel of width W, the rim rises as
+ *   f(u) = (1 - (1 - u)^4)^(1/4): vertical at the edge, flat from u = 1. A dome
+ *   D cuts the face from an ellipsoid over the pane whose semi-axes are √3
+ *   times its half sizes: with X and Y the position across each half size and
+ *   r = sqrt(1 - (X² + Y²) / 3), it adds 3 D m √(2/3) (r - √(1/3)), m being the
+ *   shorter half size, which slopes by D at the middle of the longer edges and
+ *   stays above zero at the corners. The glass stands
+ *   z = T (0.3 + 0.7 f) + dome above its flat underside, and its normal is
+ *   (-∇z, 1). Like a lens cut to a rectangle, the face still slopes along a
+ *   side where it meets it, so a straight line bends as it enters.
+ * - View: from infinitely far the eye looks straight down at every pixel. From
+ *   a viewer distance V it looks from the middle of the viewport, through the
+ *   screen, which lies level with the flat top. Its ray meets the glass where it
+ *   first enters the body, on the face or through the wall of the rim that
+ *   faces it, found by regula falsi along the ray. The backdrop lies on a plane
+ *   T + gap below the screen, so its picture shows each of its points where an
+ *   air ray from the eye sees it.
+ * - Refraction: the view ray bends through the surface normal into the glass
+ *   (GLSL refract, eta = 1 / n) and is followed through the glass to the
+ *   surface it leaves by: the flat underside, the outline's wall or the top
+ *   from below. There the exact Fresnel term splits it. Light that leaves
+ *   downward bends by n sin θ = sin θ' and crosses the air to the backdrop,
+ *   light that leaves upward comes from the surroundings, and light reflected
+ *   back, all of it past the critical angle sin θ = 1 / n, is followed for up
+ *   to ten bounces, enough to carry light guided between the faces to a rim.
+ *   The rim bends rays toward the middle, so it magnifies the backdrop beneath
+ *   it; past the steepest point the shift turns back, which gives the mirrored
+ *   strip real glass shows at its edge, and seen from the side, light leaves
+ *   through the far wall. A flat face seen head on shows the backdrop in
+ *   place; a domed one magnifies it like a lens and bows the straight lines
+ *   behind it.
+ * - Pixels: an eye takes in all the light across a pixel. Each path samples
+ *   the backdrop over the stretch neighbouring pixels land apart, and where
+ *   paths part within a pixel, four more rays through it add their light.
  * - Dispersion: violet and red light each take their own path, with indices
  *   from Cauchy's law. Seven bands of the spectrum between the two add up to
  *   red, green and blue, so white light fans out into a rainbow where the
@@ -232,6 +289,7 @@ precision highp float;
 precision highp int;
 
 #define MAX_PANES ${MAX_PANES}
+#define MAX_WELLS ${MAX_WELLS}
 
 const float SHADOW_REACH = ${SHADOW_REACH.toFixed(1)};
 const float AIR_GAP = ${SLAB_AIR_GAP.toFixed(1)};
@@ -244,6 +302,11 @@ const vec2 DISK[9] = vec2[9](${DISK});
 const float BAND_AT[7] = float[7](${BANDS.map(([at]) => at.toFixed(4)).join(', ')});
 const vec3 BAND_RGB[7] = vec3[7](${BANDS.map(([, red, green, blue]) => `vec3(${red.toFixed(4)}, ${green.toFixed(4)}, ${blue.toFixed(4)})`).join(', ')});
 const vec3 CENTROID = vec3(${CENTROID.map((value) => value.toFixed(4)).join(', ')});
+const float LENS_REACH = ${LENS_REACH.toFixed(1)};
+const float LENS_EDGE = ${LENS_EDGE.toFixed(5)};
+const float LENS_CORNER = ${LENS_CORNER.toFixed(5)};
+const float SPAN = ${SLAB_RISE_SPAN.toFixed(1)};
+const float MAX_SLOPE = ${SLAB_MAX_SLOPE.toFixed(1)};
 
 uniform sampler2D u_backdrop;
 uniform vec2 u_size;
@@ -256,7 +319,12 @@ uniform vec4 u_radii[MAX_PANES]; // corner radius, merge radius, frost radius, s
 uniform vec4 u_tint[MAX_PANES];  // premultiplied
 uniform vec4 u_extra[MAX_PANES]; // flow, press, bevel width, alpha
 uniform vec2 u_face[MAX_PANES];  // luminance cap and floor for legible ink
+uniform vec4 u_well[MAX_WELLS];      // centre x, centre y, half width, half height
+uniform vec4 u_wellProfile[MAX_WELLS]; // corner radius, depth, rim width, unused
+uniform int u_wells;
 uniform vec4 u_optics; // ior, thickness, dispersion, specular
+uniform float u_dome;   // slope of each face's lens curvature at its longer edges
+uniform vec4 u_eye;    // eye x, eye y, viewing distance (0 is infinitely far), tallest lens
 uniform vec4 u_look;   // shadow, highlight, flow amplitude, pixel ratio
 uniform float u_time;
 
@@ -335,24 +403,6 @@ float fresnel(float a, float b, float cosI, float cosT) {
   return 0.5 * (s * s + q * q);
 }
 
-// Follows the view ray down through glass of index n that is z thick here.
-// Returns where it lands on the backdrop, as a shift from where it entered;
-// 1 / cos of its angle inside, which stretches the path through the glass;
-// and the share of light the underside lets out, relative to head on.
-vec4 through(vec3 N, float n, float z) {
-  vec3 inside = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / n);
-  float cosB = max(-inside.z, 0.05);
-  float sinOut = n * length(inside.xy);
-  float cosOut = sqrt(max(1.0 - sinOut * sinOut, 0.0));
-  // Past the critical angle the ray lands as if it had left at grazing
-  // angle, so the backdrop stays continuous as it fades out.
-  vec2 leaving = n * inside.xy / max(sinOut, 1.0);
-  vec2 shift = inside.xy * (z / cosB) + leaving * (AIR_GAP / max(cosOut, 0.1));
-  float head = (n - 1.0) / (n + 1.0);
-
-  return vec4(shift, 1.0 / cosB, clamp((1.0 - fresnel(n, 1.0, cosB, cosOut)) / (1.0 - head * head), 0.0, 1.0));
-}
-
 // The shadow under glass of this tint, premultiplied.
 vec4 castShadow(vec2 p, float shadow, vec4 tint) {
   vec3 filtered = 1.0 - tint.a + tint.rgb;
@@ -365,22 +415,26 @@ vec4 castShadow(vec2 p, float shadow, vec4 tint) {
   return vec4(sampleAt(p, u_baseLod) * filtered * (strength * SHADOW_TINT), strength);
 }
 
-void main() {
-  vec2 p = vec2(gl_FragCoord.x, u_backing.y - gl_FragCoord.y) * (u_size / u_backing);
+// The glass under one point, its material folded from every pane that reaches it.
+struct Glass {
+  float d;       // signed distance to the outline
+  vec2 g;        // its outward gradient
+  vec4 tint;
+  float frost;
+  float bevel;
+  float flow;
+  float press;
+  float alpha;
+  float cap;
+  float lift;
+  float lens;    // a unit dome's height
+  vec2 lensTilt; // and its downhill slope
+};
+
+Glass glassAt(vec2 p) {
+  Glass G = Glass(1e5, vec2(0.0, -1.0), vec4(0.0), 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, vec2(0.0));
   float t = u_time;
   float amp = u_look.z;
-
-  float d = 1e5;
-  vec2 g = vec2(0.0, -1.0);
-  vec4 tint = vec4(0.0);
-  float frost = 0.0;
-  float bevel = 1.0;
-  float flow = 0.0;
-  float press = 0.0;
-  float alpha = 0.0;
-  float cap = 1.0;
-  float lift = 0.0;
-
   uint panes = v_mask;
 
   for (int i = 0; i < MAX_PANES; i++) {
@@ -396,72 +450,617 @@ void main() {
 
     vec3 sd = roundedBox(q, rect.zw, radii.x);
     float k = radii.y;
-    float h = max(k - abs(d - sd.x), 0.0) / k;
-    float w = d < sd.x ? h * 0.5 : 1.0 - h * 0.5;
+    float h = max(k - abs(G.d - sd.x), 0.0) / k;
+    float w = G.d < sd.x ? h * 0.5 : 1.0 - h * 0.5;
 
-    d = min(d, sd.x) - h * h * k * 0.25;
-    g = mix(g, sd.yz, w);
-    tint = mix(tint, u_tint[i], w);
-    frost = mix(frost, radii.z, w);
-    bevel = mix(bevel, extra.z, w);
-    flow = mix(flow, extra.x, w);
-    press = mix(press, extra.y, w);
-    alpha = mix(alpha, extra.w, w);
-    cap = mix(cap, u_face[i].x, w);
-    lift = mix(lift, u_face[i].y, w);
+    G.d = min(G.d, sd.x) - h * h * k * 0.25;
+    G.g = mix(G.g, sd.yz, w);
+    G.tint = mix(G.tint, u_tint[i], w);
+    G.frost = mix(G.frost, radii.z, w);
+    G.bevel = mix(G.bevel, extra.z, w);
+    G.flow = mix(G.flow, extra.x, w);
+    G.press = mix(G.press, extra.y, w);
+    G.alpha = mix(G.alpha, extra.w, w);
+    G.cap = mix(G.cap, u_face[i].x, w);
+    G.lift = mix(G.lift, u_face[i].y, w);
+
+    // The face is cut from an ellipsoid over the pane: with X and Y the position across each
+    // half size and r = sqrt(1 - (X² + Y²) / LENS_REACH), a unit dome stands
+    // LENS_REACH · LENS_EDGE · m · (r - LENS_CORNER) high and slopes by 1 at the middle of the
+    // longer edges, m being the shorter half size.
+    vec2 extent = max(rect.zw, vec2(1.0));
+    vec2 across = clamp(q / extent, -1.0, 1.0);
+    float m = min(extent.x, extent.y);
+    float r = sqrt(1.0 - dot(across, across) / LENS_REACH);
+
+    G.lens = mix(G.lens, LENS_REACH * LENS_EDGE * m * (r - LENS_CORNER), w);
+    G.lensTilt = mix(G.lensTilt, LENS_EDGE * m / r * across / extent, w);
   }
 
-  if (d > SHADOW_REACH) {
-    fragColor = vec4(0.0);
-    return;
-  }
+  return G;
+}
 
-  float shadow = u_look.x * alpha * (0.6 * softStep(d - 8.0 * g.y, 14.0) + 0.4 * softStep(d, 3.0));
-  float cover = clamp(0.5 - d * u_look.w, 0.0, 1.0);
-
-  if (cover <= 0.0) {
-    fragColor = castShadow(p, shadow, tint);
-    return;
-  }
-
-  float s = -d;
-  float W = max(bevel, 1.0);
+// The height of the glass above its flat underside at p, in z, and the downhill slope of its
+// top, -∇height, in xy: one surface, so every normal is the true normal of that height.
+vec3 surfaceOf(Glass G, vec2 p) {
+  float s = -G.d;
+  float W = max(G.bevel, 1.0);
   float u = s / W;
-  float v = 1.0 - max(u, 0.002);
+  float v = 1.0 - clamp(u, 0.002, 1.0);
   float v4 = v * v * v * v;
-  bool inBevel = u < 1.0;
-  float f = inBevel ? pow(1.0 - v4, 0.25) : 1.0;
-  float fp = inBevel ? v * v * v * pow(max(1.0 - v4, 1e-6), -0.75) : 0.0;
+  float f = pow(1.0 - v4, 0.25);
+  float fp = v * v * v * pow(max(1.0 - v4, 1e-6), -0.75);
   float T = u_optics.y;
-  float rise = ${SLAB_MIN_RISE.toFixed(1)} + ${SLAB_RISE_SPAN.toFixed(1)} * f;
-  float z = T * rise;
-  float slope = min(${SLAB_RISE_SPAN.toFixed(1)} * T / W * fp, ${SLAB_MAX_SLOPE.toFixed(1)});
+  float z = T * (${SLAB_MIN_RISE.toFixed(1)} + SPAN * f) + u_dome * G.lens;
+  // The rim stands vertical at the outline; the slope stops short of infinite there.
+  float slope = min(SPAN * T / W * fp, MAX_SLOPE);
+  float gradLength = length(G.g);
+  vec2 n2 = gradLength > 1e-4 ? G.g / gradLength : vec2(0.0, -1.0);
+  vec2 tilt = slope * n2 + u_dome * G.lensTilt;
 
-  float gradLength = length(g);
-  vec2 n2 = gradLength > 1e-4 ? g / gradLength : vec2(0.0, -1.0);
-  vec2 tilt = slope * n2;
+  // Wells lower the surface into rounded pockets around the elements that ask for them. Each
+  // rim lies just outside its element and tilts the surface into the pocket, so the backdrop
+  // bends there as at a groove cut into the block. Overlapping rims add up smoothly.
+  float dip = 0.0;
+  vec2 dipTilt = vec2(0.0);
 
-  if (flow * amp > 0.0) tilt += flow * amp * 0.18 * ripple(p, t);
+  for (int j = 0; j < MAX_WELLS; j++) {
+    if (j >= u_wells) break;
 
-  vec3 N = normalize(vec3(tilt, 1.0));
-  float ior = max(u_optics.x, 1.0);
-  vec4 ray = through(N, ior, z);
-  vec2 base = p + ray.xy;
+    vec4 profile = u_wellProfile[j];
+    vec3 wd = roundedBox(p - u_well[j].xy, u_well[j].zw, profile.x);
+    float x = clamp((profile.z - wd.x) / profile.z, 0.0, 1.0);
 
-  float R = frost * rise;
-  float lod = max(log2(max(R * u_density * 0.5, 1.0)), u_baseLod);
-
-  // Violet and red land at the ends of a short line; the spectrum between
-  // them only shows once that line spans half a device pixel.
-  float spread = 0.4 * u_optics.z;
-  vec2 violet = base;
-  vec2 span = vec2(0.0);
-
-  if (spread > 0.0 && dot(tilt, tilt) > 1e-8) {
-    violet = p + through(N, ior + spread * VIOLET, z).xy;
-    span = p + through(N, max(ior + spread * RED, 1.0), z).xy - violet;
+    dip += profile.y * x * x * (3.0 - 2.0 * x);
+    dipTilt -= profile.y * 6.0 * x * (1.0 - x) / profile.z * wd.yz;
   }
 
+  if (dip > 0.0) {
+    z = max(z - dip, 0.12 * T);
+    tilt += dipTilt;
+
+    float lean = length(tilt);
+
+    if (lean > MAX_SLOPE) tilt *= MAX_SLOPE / lean;
+  }
+
+  if (G.flow * u_look.z > 0.0) tilt += G.flow * u_look.z * 0.18 * ripple(p, u_time);
+
+  return vec3(tilt, z);
+}
+
+// The share of light passing from index a into index b at these cosines, relative to head on, so
+// clear glass seen straight through keeps the backdrop's brightness.
+float passing(float a, float b, float cosI, float cosT) {
+  float head = (a - b) / (a + b);
+
+  return clamp((1.0 - fresnel(a, b, cosI, cosT)) / (1.0 - head * head), 0.0, 1.0);
+}
+
+// Where the light along a ray inside the glass came from. The ray started at P, h above the
+// underside, along D. It meets the underside, the outline's wall or the top from below, and
+// splits there by the exact Fresnel term: what leaves downward lands on the backdrop, what
+// leaves upward comes from the surroundings above, and what reflects stays inside for the
+// next bounce. Glass between parallel faces guides light along by total internal reflection,
+// so a ray gets ten bounces to reach a rim it can leave through. Up to three paths land, at
+// land[i] with share w[i], later ones joining the third; length is how far the first travelled
+// through the glass. Light under a hundredth of the whole comes from the surroundings too.
+struct Light {
+  vec2 land[3];
+  float w[3];
+  float length;
+};
+
+Light trace(vec2 P, float h, vec3 D, float n, Glass start) {
+  Light L;
+  L.land[0] = P;
+  L.land[1] = P;
+  L.land[2] = P;
+  L.w[0] = 0.0;
+  L.w[1] = 0.0;
+  L.w[2] = 0.0;
+  L.length = 0.0;
+
+  float T = u_optics.y;
+  float zTop = T + u_eye.w + 1.0;
+  float weight = 1.0;
+  float travelled = 0.0;
+  int landed = 0;
+  // How deep P lies inside the outline, while that is known.
+  float depth = -start.d;
+  float W = max(start.bevel, 1.0);
+
+  for (int bounce = 0; bounce < 10; bounce++) {
+    if (weight < 0.01) break;
+
+    float across = length(D.xy);
+    float reach = D.z < -1e-4 ? h / -D.z : (zTop - h) / max(D.z, 1e-3);
+    float tExit = reach;
+    vec3 Nout = vec3(0.0, 0.0, -1.0);
+
+    // The distance to the outline changes by at most a pixel per pixel, and past the rim the
+    // face slopes by at most twice the dome. A ray that starts deeper than it travels across,
+    // plus the rim, and falls faster than that slope can only leave through the underside.
+    bool clear = u_wells == 0 && depth > across * reach + W;
+    bool safe = clear && D.z < -1e-4 && -D.z > 2.0 * u_dome * across;
+    // Rising through the same clear part, it can only leave through the face, above which the end
+    // of its reach lies.
+    bool rising = clear && D.z > 1e-4;
+
+    if (!safe) {
+      // Outside the body when max(distance, height above the face) is positive: three steps
+      // find where the ray leaves, and regula falsi closes in on it.
+      float tLo = 0.0;
+      float oLo = -1.0;
+      float tHi = -1.0;
+      float oHi = 0.0;
+
+      for (int k = 1; k <= 3; k++) {
+        float tk = rising ? reach : reach * float(k) / 3.0;
+        vec2 xk = P + D.xy * tk;
+        Glass K = glassAt(xk);
+        float ok = max(K.d, h + D.z * tk - surfaceOf(K, xk).z);
+
+        if (ok > 0.0) {
+          tHi = tk;
+          oHi = ok;
+          break;
+        }
+
+        tLo = tk;
+        oLo = ok;
+      }
+
+      if (tHi > 0.0) {
+        int kept = 0;
+        // Regula falsi closes in on the root while one end of its bracket may stay put, so the
+        // exit is its best estimate, not the bracket's middle.
+        float tBest = tHi;
+        float oBest = oHi;
+
+        for (int k = 0; k < 24; k++) {
+          if (abs(oBest) < 0.002 || tHi - tLo < 0.002) break;
+
+          // Every third step halves the bracket, and every step from the eighth, so a kink where
+          // the wall meets the rim cannot stall it.
+          float tm = k % 3 == 2 || k >= 8 ? 0.5 * (tLo + tHi) : tLo + (tHi - tLo) * oLo / (oLo - oHi);
+          vec2 xm = P + D.xy * tm;
+          Glass M = glassAt(xm);
+          float om = max(M.d, h + D.z * tm - surfaceOf(M, xm).z);
+
+          if (abs(om) < abs(oBest)) {
+            tBest = tm;
+            oBest = om;
+          }
+
+          if (om > 0.0) {
+            tHi = tm;
+            oHi = om;
+            if (kept == 1) oLo *= 0.5;
+            kept = 1;
+          } else {
+            tLo = tm;
+            oLo = om;
+            if (kept == -1) oHi *= 0.5;
+            kept = -1;
+          }
+        }
+
+        // A hundredth of a pixel inside the exit, the bound closer to breaking says which surface
+        // the ray leaves through.
+        tExit = tBest;
+        float tIn = max(tExit - 0.01, 0.0);
+        vec2 xe = P + D.xy * tIn;
+        Glass E = glassAt(xe);
+        vec3 Se = surfaceOf(E, xe);
+        float gl = length(E.g);
+        vec2 out2 = gl > 1e-4 ? E.g / gl : vec2(0.0, -1.0);
+
+        Nout = E.d > h + D.z * tIn - Se.z ? vec3(out2, 0.0) : normalize(vec3(Se.xy, 1.0));
+      }
+    }
+
+    vec3 at = vec3(P + D.xy * tExit, max(h + D.z * tExit, 0.0));
+    travelled += tExit;
+
+    float cosI = clamp(dot(D, Nout), 0.0, 1.0);
+    float sinT = n * sqrt(max(1.0 - cosI * cosI, 0.0));
+    float t = 0.0;
+
+    if (sinT < 1.0) {
+      float cosT = sqrt(1.0 - sinT * sinT);
+      t = passing(n, 1.0, cosI, cosT);
+      vec3 Dt = refract(D, -Nout, n);
+
+      // Light that leaves downward crosses the air to the backdrop's plane.
+      if (Dt.z < -1e-3) {
+        vec2 land = at.xy + Dt.xy * (at.z + AIR_GAP) / -Dt.z;
+
+        if (landed == 0) {
+          L.land[0] = land;
+          L.w[0] = weight * t;
+          L.length = travelled;
+        } else if (landed == 1) {
+          L.land[1] = land;
+          L.w[1] = weight * t;
+        } else {
+          L.land[2] = mix(L.land[2], land, weight * t / max(L.w[2] + weight * t, 1e-6));
+          L.w[2] += weight * t;
+        }
+
+        landed += 1;
+      }
+    }
+
+    if (landed == 0) L.length = travelled;
+
+    weight *= 1.0 - t;
+    D = reflect(D, Nout);
+    P = at.xy - Nout.xy * 0.05;
+    h = max(at.z - Nout.z * 0.05, 0.0);
+    // A pixel along the way brings the outline a pixel nearer at most.
+    depth -= across * tExit;
+  }
+
+  return L;
+}
+
+// The height at which the eye's ray through p, falling a per unit of height, crosses the
+// outline, between heights zIn and zOut where its distances to the outline are dIn below zero
+// and dOut above. The distance is smooth along the ray, so regula falsi with the Illinois rule
+// settles within a thousandth of a pixel; every third step halves the bracket.
+float crossing(vec2 p, vec2 a, float zIn, float dIn, float zOut, float dOut) {
+  float T = u_optics.y;
+  float zBest = zIn;
+  float dBest = dIn;
+  int kept = 0;
+
+  for (int k = 0; k < 16; k++) {
+    if (abs(dBest) < 0.001 || abs(zOut - zIn) < 1e-4) break;
+
+    float zc = k % 3 == 2 ? 0.5 * (zIn + zOut) : zIn + (zOut - zIn) * dIn / (dIn - dOut);
+    float dc = glassAt(p + a * (T - zc)).d;
+
+    if (abs(dc) < abs(dBest)) {
+      zBest = zc;
+      dBest = dc;
+    }
+
+    if (dc < 0.0) {
+      zIn = zc;
+      dIn = dc;
+      if (kept == -1) dOut *= 0.5;
+      kept = -1;
+    } else {
+      zOut = zc;
+      dOut = dc;
+      if (kept == 1) dIn *= 0.5;
+      kept = 1;
+    }
+  }
+
+  return zBest;
+}
+
+// What the eye sees of the glass along the ray through screen point p: the ray I, where it
+// enters the glass and through which surface, the glass there and under its foot, and how much
+// of the pixel the glass covers. far says no glass or shadow lies within reach.
+struct View {
+  vec3 I;
+  vec2 at;
+  Glass G;
+  Glass under;
+  vec3 surface;
+  float entry;
+  bool wall;
+  float cover;
+  bool far;
+};
+
+View look(vec2 p) {
+  float T = u_optics.y;
+  float viewer = u_eye.z;
+  View V;
+  V.far = false;
+
+  // The eye looks down the ray I. From infinitely far it meets the glass right under p. From
+  // nearer it runs from the eye through p on the screen, which lies level with the flat top of
+  // the glass, and meets the glass where it first enters its body: on the face, or through the
+  // wall of the rim that faces the eye.
+  vec3 I = vec3(0.0, 0.0, -1.0);
+  vec2 at = p;
+  Glass G = glassAt(p);
+  Glass under = G;
+  vec3 surface = vec3(0.0);
+  float entry = 0.0;
+  bool wall = false;
+  float cover = clamp(0.5 - G.d * u_look.w, 0.0, 1.0);
+
+  if (viewer > 0.0) {
+    // The ray lies over p + a (T - z) at height z above the underside.
+    vec2 a = (p - u_eye.xy) / viewer;
+    float zOut = T + u_eye.w + 1.0;
+    I = normalize(vec3(a, -1.0));
+    under = glassAt(p + a * T);
+
+    if (under.d > SHADOW_REACH + length(a) * zOut) {
+      V.far = true;
+      return V;
+    }
+
+    // F(z) is negative inside the body and positive above or beside it. The march steps down
+    // from above the tallest lens, at most 4 pixels across at a time, to the first height inside;
+    // regula falsi then closes in on the entry, the Illinois rule halving a stale end.
+    vec2 high = p + a * (T - zOut);
+    Glass top = glassAt(high);
+    float zAbove = zOut;
+    float fAbove = max(zOut - surfaceOf(top, high).z, 0.0) + max(top.d, 0.0) + 0.01;
+    float dAbove = top.d;
+    float fTop = fAbove;
+    float zIn = -1.0;
+    float fIn = 0.0;
+    // The deepest the ray reaches into the outline below the glass's height, for the edge's coverage.
+    float nearest = 1e5;
+    int steps = int(clamp(ceil(length(a) * zOut / 4.0), 1.0, 8.0));
+
+    for (int k = 1; k <= 8; k++) {
+      if (k > steps) break;
+
+      float zk = zOut * (1.0 - float(k) / float(steps));
+      vec2 xk = p + a * (T - zk);
+      Glass K = under;
+
+      if (k < steps) K = glassAt(xk);
+      vec3 Sk = surfaceOf(K, xk);
+
+      if (zk < Sk.z) nearest = min(nearest, K.d);
+
+      if (K.d < 0.0 && zk < Sk.z) {
+        zIn = zk;
+        fIn = zk - Sk.z;
+        G = K;
+        at = xk;
+        surface = Sk;
+        break;
+      }
+
+      zAbove = zk;
+      fAbove = max(zk - Sk.z, 0.0) + max(K.d, 0.0) + 0.01;
+      dAbove = K.d;
+    }
+
+    // A ray whose foot lies inside the outline has passed through the body.
+    nearest = min(nearest, under.d);
+
+    // A ray the march missed that leaves the outline on its way down passed over the far side's
+    // rim, whose rounded top may catch it for only a pixel or two. Secant steps on the smooth distance find where
+    // it leaves; the rim then lies just inside, so a few heights above that crossing, a quarter
+    // of a pixel to eight pixels in, decide whether and how deep it ran through the glass.
+    float graze = -1.0;
+
+    if (zIn < 0.0 && top.d < 0.0 && under.d > 0.0) {
+      float zc = crossing(p, a, zOut, top.d, 0.0, under.d);
+      // Height per pixel of depth inside the outline along the ray, from the outline's slope there.
+      float climb = 1.0 / max(abs(dot(glassAt(p + a * (T - zc)).g, a)), 1e-3);
+      float deepest = 0.0;
+
+      for (int k = 0; k < 4; k++) {
+        float zk = zc + climb * 0.25 * pow(2.0, 1.66 * float(k));
+
+        if (zk >= zOut) break;
+
+        vec2 xk = p + a * (T - zk);
+        Glass K = glassAt(xk);
+        vec3 Sk = surfaceOf(K, xk);
+        float fk = zk - Sk.z;
+
+        if (K.d < 0.0 && fk < 0.0 && fk < deepest) {
+          deepest = fk;
+          zIn = zk;
+          fIn = fk;
+          G = K;
+          at = xk;
+          surface = Sk;
+        }
+      }
+
+      if (zIn >= 0.0) {
+        zAbove = zOut;
+        fAbove = fTop;
+        dAbove = top.d;
+      }
+
+      // How far inside the edge of the view the ray runs, in pixels across.
+      graze = zIn >= 0.0 ? clamp(0.5 - deepest * length(a) * u_look.w, 0.0, 1.0) : 0.0;
+    }
+
+    if (zIn < 0.0) {
+      // A ray that passes within a pixel of the wall's foot without entering lights it partly.
+      G = under;
+      at = p + a * T;
+      surface = surfaceOf(G, at);
+      zIn = 0.0;
+    } else {
+      // Where the step above lies beside the outline, the ray crosses it in between. Secant
+      // steps on the smooth distance find that crossing; below the rim's top there, the ray
+      // enters through the wall, and above it the face lies lower down.
+      if (dAbove > 0.0) {
+        // The rim rises a third of the slab within its first pixel, too steep to tell from a wall,
+        // so the wall reaches up to the rim's height a pixel inside the crossing.
+        float zc = crossing(p, a, zIn, G.d, zAbove, dAbove);
+        float zw = zc - 1.0 / max(abs(dot(glassAt(p + a * (T - zc)).g, a)), 1e-3);
+        float zLo;
+        vec2 xc = p + a * (T - zw);
+        Glass C = glassAt(xc);
+        vec3 Sc = surfaceOf(C, xc);
+
+        zLo = zw;
+
+        if (zLo < Sc.z) {
+          wall = true;
+          zIn = zLo;
+          G = C;
+          at = xc;
+          surface = Sc;
+        } else {
+          zAbove = zLo;
+          fAbove = zLo - Sc.z + 0.01;
+        }
+      }
+
+      int kept = 0;
+      // How far below the face the inside end lies; the Illinois rule halves fIn, not this.
+      float below = surface.z - zIn;
+
+      for (int k = 0; k < 12; k++) {
+        if (wall || below < 0.01 || zAbove - zIn < 0.002) break;
+
+        float zMid = k % 3 == 2 ? 0.5 * (zIn + zAbove) : zIn + (zAbove - zIn) * fIn / (fIn - fAbove);
+        vec2 mid = p + a * (T - zMid);
+        Glass M = glassAt(mid);
+        vec3 midSurface = surfaceOf(M, mid);
+
+        if (M.d < 0.0 && zMid < midSurface.z) {
+          zIn = zMid;
+          fIn = zMid - midSurface.z;
+          below = -fIn;
+          G = M;
+          at = mid;
+          surface = midSurface;
+          if (kept == -1) fAbove *= 0.5;
+          kept = -1;
+        } else {
+          zAbove = zMid;
+          fAbove = max(zMid - midSurface.z, 0.0) + max(M.d, 0.0) + 0.01;
+          if (kept == 1) fIn *= 0.5;
+          kept = 1;
+        }
+      }
+    }
+
+    // However it was found, an entry within the rim's first pixel, which stands as steep as the
+    // wall, is measured as the wall is: a pixel inside where the ray crosses the outline.
+    if (!wall && G.d > -1.0 && top.d > 0.0) {
+      float zc = crossing(p, a, zIn, G.d, zOut, top.d);
+      float zw = zc - 1.0 / max(abs(dot(glassAt(p + a * (T - zc)).g, a)), 1e-3);
+      vec2 xc = p + a * (T - zw);
+      Glass C = glassAt(xc);
+      vec3 Sc = surfaceOf(C, xc);
+
+      if (zw > 0.0 && zw < Sc.z) {
+        wall = true;
+        zIn = zw;
+        G = C;
+        at = xc;
+        surface = Sc;
+      }
+    }
+
+    entry = clamp(zIn, 0.0, surface.z);
+    // A ray entering below the face beside the outline came through the wall.
+    wall = wall || (G.d > -1.5 && surface.z - entry > 1.0);
+    cover = graze >= 0.0 ? graze : clamp(0.5 - min(nearest, G.d) * u_look.w, 0.0, 1.0);
+  } else {
+    surface = surfaceOf(G, at);
+    entry = surface.z;
+  }
+
+  V.I = I;
+  V.at = at;
+  V.G = G;
+  V.under = under;
+  V.surface = surface;
+  V.entry = entry;
+  V.wall = wall;
+  V.cover = cover;
+  V.far = under.d > SHADOW_REACH && cover <= 0.0;
+
+  return V;
+}
+
+// The light paths behind a view, landing on the backdrop's picture: base for the main path,
+// second and third for paths that reflected inside first, and the spectrum's fan from violet
+// across span to red.
+struct Paths {
+  vec3 N;
+  vec2 n2;
+  Light light;
+  vec2 base;
+  vec2 second;
+  vec2 third;
+  vec2 violet;
+  vec2 span;
+};
+
+Paths follow(View V) {
+  float T = u_optics.y;
+  float viewer = u_eye.z;
+  Glass G = V.G;
+  vec2 tilt = V.surface.xy;
+  float gradLength = length(G.g);
+  Paths P;
+
+  P.n2 = gradLength > 1e-4 ? G.g / gradLength : vec2(0.0, -1.0);
+  P.N = V.wall ? vec3(P.n2, 0.0) : normalize(vec3(tilt, 1.0));
+
+  float ior = max(u_optics.x, 1.0);
+  // The backdrop's picture shows each point of its plane, AIR_GAP + T below the screen, where
+  // the eye sees it through air: nearer the middle of the view than the point itself.
+  float project = viewer > 0.0 ? viewer / (viewer + AIR_GAP + T) : 1.0;
+  vec2 eye = u_eye.xy;
+
+  P.light = trace(V.at, V.entry, refract(V.I, P.N, 1.0 / ior), ior, G);
+  P.base = eye + (P.light.land[0] - eye) * project;
+  P.second = eye + (P.light.land[1] - eye) * project;
+  P.third = eye + (P.light.land[2] - eye) * project;
+  P.violet = P.base;
+  P.span = vec2(0.0);
+
+  // Violet and red land at the ends of a short line.
+  float spread = 0.4 * u_optics.z;
+
+  if (spread > 0.0 && (dot(tilt, tilt) > 1e-8 || viewer > 0.0)) {
+    float nViolet = ior + spread * VIOLET;
+    float nRed = max(ior + spread * RED, 1.0);
+
+    Light lightViolet = trace(V.at, V.entry, refract(V.I, P.N, 1.0 / nViolet), nViolet, G);
+    Light lightRed = trace(V.at, V.entry, refract(V.I, P.N, 1.0 / nRed), nRed, G);
+
+    // A colour none of whose light reaches the backdrop on this path adds nothing to the fan.
+    P.violet = lightViolet.w[0] > 0.0 ? eye + (lightViolet.land[0] - eye) * project : P.base;
+    P.span = (lightRed.w[0] > 0.0 ? eye + (lightRed.land[0] - eye) * project : P.base) - P.violet;
+  }
+
+  return P;
+}
+
+// The colour a view shows, its paths sampling the backdrop over footprint, the stretch of the
+// backdrop each spans across a pixel.
+vec3 shade(View V, Paths P, vec2 p, vec3 footprint) {
+  float T = u_optics.y;
+  float viewer = u_eye.z;
+  Glass G = V.G;
+  vec3 I = V.I;
+  vec3 N = P.N;
+  vec2 n2 = P.n2;
+  Light light = P.light;
+  vec2 base = P.base;
+  vec2 violet = P.violet;
+  vec2 span = P.span;
+  float z = V.entry;
+  float s = -G.d;
+  float W = max(G.bevel, 1.0);
+  float rise = z / max(T, 1e-4);
+  float ior = max(u_optics.x, 1.0);
+  float project = viewer > 0.0 ? viewer / (viewer + AIR_GAP + T) : 1.0;
+  vec2 eye = u_eye.xy;
+  vec2 at = V.at;
+
+  float R = G.frost * rise;
+  float lodFrost = max(log2(max(R * u_density * 0.5, 1.0)), u_baseLod);
+  float lod = max(lodFrost, log2(max(footprint.x * u_density, 1.0)));
+
+  // The spectrum between violet and red only shows once their line spans half a device pixel.
   float spanLength = length(span);
   bool split = spanLength * u_look.w >= 0.5;
   float texels = spanLength * u_density;
@@ -473,7 +1072,7 @@ void main() {
     for (int i = 0; i < 9; i++) col += sampleAt(base + DISK[i] * R, lod);
     col /= 9.0;
   } else if (!split || !sharp) {
-    col = sampleAt(base, u_baseLod);
+    col = sampleAt(base, lod);
   }
 
   if (split) {
@@ -497,48 +1096,143 @@ void main() {
   float luma = dot(col, LUMA);
   col = mix(vec3(luma), col, 1.25);
 
-  float cosIn = sqrt(max(1.0 - (1.0 - N.z * N.z) / (ior * ior), 0.0));
+  float cosI = clamp(-dot(I, N), 0.0, 1.0);
+  float cosIn = sqrt(max(1.0 - (1.0 - cosI * cosI) / (ior * ior), 0.0));
   float head = (ior - 1.0) / (ior + 1.0);
   head *= head;
-  float reflectance = clamp((fresnel(1.0, ior, N.z, cosIn) - head) / (1.0 - head) * u_optics.w, 0.0, 1.0);
+  float reflectance = clamp((fresnel(1.0, ior, cosI, cosIn) - head) / (1.0 - head) * u_optics.w, 0.0, 1.0);
   vec3 sky = vec3(1.0);
 
-  if (ray.w < 0.996 || reflectance > 0.004) {
+  float room = 1.0 - light.w[0] - light.w[1] - light.w[2];
+
+  if (room > 0.004 || reflectance > 0.004) {
     sky = mix(sampleAt(p + n2 * 18.0, log2(max(u_density, 1.0)) + 3.5), vec3(1.0), 0.3);
   }
 
-  if (ray.w < 0.996) col = mix(sky, col, ray.w);
+  // The paths that reflected inside first land elsewhere on the backdrop; the rest of the light
+  // came from the surroundings above.
+  col *= light.w[0];
+  if (light.w[1] > 0.0) col += light.w[1] * sampleAt(P.second, max(lodFrost, log2(max(footprint.y * u_density, 1.0))));
+  if (light.w[2] > 0.0) col += light.w[2] * sampleAt(P.third, max(lodFrost, log2(max(footprint.z * u_density, 1.0))));
+  col += max(room, 0.0) * sky;
 
-  float depth = rise * ray.z;
-  float passed = exp2(log2(max(1.0 - tint.a, 1e-4)) * depth);
-  col = col * passed + tint.rgb / max(tint.a, 1e-4) * (1.0 - passed);
+  float depth = light.length / max(T, 1e-4);
+  float passed = exp2(log2(max(1.0 - G.tint.a, 1e-4)) * depth);
+  col = col * passed + G.tint.rgb / max(G.tint.a, 1e-4) * (1.0 - passed);
 
   if (reflectance > 0.004) {
-    vec3 mirrored = vec3(2.0 * N.z * N.xy, 2.0 * N.z * N.z - 1.0);
+    vec3 mirrored = reflect(I, N);
     float up = smoothstep(-0.3, 0.1, mirrored.z);
     vec3 env = sky;
 
     if (up < 1.0) {
       float reach = min((z + AIR_GAP) / max(-mirrored.z, 1e-3), 200.0);
-      env = mix(sampleAt(p + mirrored.xy * reach, log2(max(u_density, 1.0)) + 1.5), sky, up);
+      env = mix(sampleAt(eye + (at + mirrored.xy * reach - eye) * project, log2(max(u_density, 1.0)) + 1.5), sky, up);
     }
 
     col = mix(col, env, reflectance);
   }
 
   float facing = pow(abs(dot(n2, normalize(LIGHT.xy))), 1.5);
-  col += exp(-max(s, 0.0) / 0.9) * 0.34 * (0.3 + 0.7 * facing) * u_look.y;
+  // The hairline runs along the rim's top edge. A wall seen from the side lies below it, and
+  // each pixel of height down the wall shows |I.xy| / -I.z pixels across the screen, so the
+  // line keeps its width on screen.
+  float edge = V.wall ? (V.surface.z - V.entry) * length(I.xy) / max(-I.z, 1e-3) : max(s, 0.0);
+  col += exp(-edge / 0.9) * 0.34 * (0.3 + 0.7 * facing) * u_look.y;
 
   // A pressed pane brightens as a whole, wherever it was touched.
-  col = mix(col, vec3(1.0), 0.08 * press);
+  col = mix(col, vec3(1.0), 0.08 * G.press);
 
   col = clamp(col, 0.0, 1.0);
 
-  if (cap < 1.0 || lift > 0.0) col = mix(col, legible(col, cap, lift), smoothstep(0.5, 2.0, s));
+  // Text sits inside the rim, so the steep outer part of the bevel keeps the full light it
+  // bends in from the backdrop.
+  if (G.cap < 1.0 || G.lift > 0.0)
+    col = mix(col, legible(col, G.cap, G.lift), smoothstep(max(0.15 * W, 0.5), max(0.45 * W, 2.0), s));
 
-  float a = cover * alpha;
-  vec4 under = a < 0.999 ? castShadow(p, shadow, tint) : vec4(0.0);
-  fragColor = vec4(col * a + (1.0 - a) * under.rgb, a + (1.0 - a) * under.a);
+  return col;
+}
+
+// Sub-pixel offsets, in device pixels, of the rays a pixel adds where its light paths part.
+const vec2 SUBPIXEL[4] = vec2[4](vec2(0.125, 0.375), vec2(0.375, -0.125), vec2(-0.125, -0.375), vec2(-0.375, 0.125));
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, u_backing.y - gl_FragCoord.y) * (u_size / u_backing);
+  View V = look(p);
+
+  if (V.far) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
+  Glass under = V.under;
+  float shadow = u_look.x * under.alpha * (0.6 * softStep(under.d - 8.0 * under.g.y, 14.0) + 0.4 * softStep(under.d, 3.0));
+  bool covered = V.cover > 0.0;
+  Paths P;
+  P.base = p;
+  P.second = p;
+  P.third = p;
+  P.violet = p;
+  P.span = vec2(0.0);
+
+  if (covered) P = follow(V);
+
+  // An eye takes in all the light across a pixel. Where the glass squeezes much of the backdrop
+  // into one, as along a guiding wall, each path samples the backdrop over the stretch its
+  // neighbouring pixels land apart, measured only between pixels that both show glass.
+  float shown = covered ? 1.0 : 0.0;
+  vec2 apart = vec2(dFdx(shown) == 0.0 ? 1.0 : 0.0, dFdy(shown) == 0.0 ? 1.0 : 0.0);
+  vec3 footprint = vec3(
+    max(length(dFdx(P.base)) * apart.x, length(dFdy(P.base)) * apart.y),
+    max(length(dFdx(P.second)) * apart.x, length(dFdy(P.second)) * apart.y),
+    max(length(dFdx(P.third)) * apart.x, length(dFdy(P.third)) * apart.y)
+  );
+
+  // And how far the share reaching the backdrop changes between them, where some paths leave
+  // for the room and their neighbours do not.
+  vec2 landing = covered ? vec2(P.light.w[0], P.light.w[1] + P.light.w[2]) : vec2(0.0);
+  vec2 split2 = max(abs(dFdx(landing)) * apart.x, abs(dFdy(landing)) * apart.y);
+  float split = max(split2.x, split2.y);
+  // A path that reflected inside first counts once it carries a twentieth of the light, and the
+  // ends of the spectrum count as well.
+  vec2 red = P.violet + P.span;
+  float fan = max(
+    max(length(dFdx(P.violet)) * apart.x, length(dFdy(P.violet)) * apart.y),
+    max(length(dFdx(red)) * apart.x, length(dFdy(red)) * apart.y)
+  );
+  float spread = max(max(footprint.x, fan), landing.y > 0.05 ? max(footprint.y, footprint.z) : 0.0);
+
+  if (!covered) {
+    fragColor = castShadow(p, shadow, under.tint);
+    return;
+  }
+
+  // The glass's light over the pixel, premultiplied by how much of it the glass covers.
+  float alpha = V.cover * V.G.alpha;
+  vec3 lit = shade(V, P, p, footprint) * alpha;
+
+  // Where neighbouring pixels' light lands more than two pixels apart, or a fifth more or less of
+  // it reaches the backdrop, the paths part within the pixel too, past where a blur of the
+  // backdrop can stand for them: the eye takes in light from every path across it, so four
+  // more rays through it add theirs, each with the glass it finds.
+  if (spread * u_look.w > 2.0 || split > 0.2) {
+    for (int k = 0; k < 4; k++) {
+      vec2 q = p + SUBPIXEL[k] / u_look.w;
+      View Vk = look(q);
+
+      if (Vk.far || Vk.cover <= 0.0) continue;
+
+      float alphaK = Vk.cover * Vk.G.alpha;
+      lit += shade(Vk, follow(Vk), q, footprint * 0.5) * alphaK;
+      alpha += alphaK;
+    }
+
+    lit /= 5.0;
+    alpha /= 5.0;
+  }
+
+  vec4 behind = alpha < 0.999 ? castShadow(p, shadow, under.tint) : vec4(0.0);
+  fragColor = vec4(lit + (1.0 - alpha) * behind.rgb, alpha + (1.0 - alpha) * behind.a);
 }`;
 
 const UNIFORMS = [
@@ -553,7 +1247,12 @@ const UNIFORMS = [
   'u_tint',
   'u_extra',
   'u_face',
+  'u_well',
+  'u_wellProfile',
+  'u_wells',
   'u_optics',
+  'u_dome',
+  'u_eye',
   'u_look',
   'u_time',
 ] as const;
@@ -599,9 +1298,31 @@ const BACKING = 402;
 
 const FACE = 404;
 
-const FRAME_LENGTH = 452;
+const WELL_RECT = 452;
+
+const WELL_PROFILE = 484;
+
+const WELLS = 516;
+
+const DOME = 517;
+
+const EYE = 518;
+
+const FRAME_LENGTH = 522;
 
 type Rgba = [number, number, number, number];
+
+/** A pocket in a pane's glass around one of its elements, in the same space as the pane. */
+type Well = {
+  element: HTMLElement;
+  cx: number;
+  cy: number;
+  hx: number;
+  hy: number;
+  radius: number;
+  depth: number;
+  bevel: number;
+};
 
 type Pane = {
   element: HTMLElement;
@@ -624,6 +1345,7 @@ type Pane = {
   press: Spring;
   /** Still fading out after its element was hidden or removed. */
   ghost: boolean;
+  wells: Well[];
 };
 
 const TRANSPARENT: Rgba = [0, 0, 0, 0];
@@ -808,7 +1530,7 @@ export function createSceneRenderer({
     warnOnce('webgl2', 'WebGL2 is unavailable, so the scene keeps its CSS glass.');
     setAttribute(RENDERER, 'css');
 
-    return { update: () => {}, destroy: () => {} };
+    return { update: () => {}, backdropChanged: () => {}, destroy: () => {} };
   }
 
   const gl = context;
@@ -844,6 +1566,7 @@ export function createSceneRenderer({
   // unless the scene pins it to the viewport and scrolling carries the box.
   const backdropBox = { left: 0, top: 0, width: 0, height: 0 };
   const records = new Map<HTMLElement, Pane>();
+  const observedWells = new Set<HTMLElement>();
   let drawn: Pane[] = [];
   const frame = new Float32Array(FRAME_LENGTH);
   const previous = new Float32Array(FRAME_LENGTH);
@@ -854,10 +1577,15 @@ export function createSceneRenderer({
   let cellsReady = false;
   let uniformsReady = false;
 
-  // Backdrop image, from the CSS value to the texture on the GPU.
+  // Backdrop image, from the CSS value to the texture on the GPU. A canvas layer is the scene's
+  // own painted backdrop instead: its picture is the source, and each repaint a new version.
+  const painted = backdrop instanceof HTMLCanvasElement;
+  let paintVersion = 0;
+  // A canvas that drew another origin's image cannot be read again, however often it repaints.
+  let paintUnreadable = false;
   let requestedUrl: string | null | undefined;
   let loadGeneration = 0;
-  let image: HTMLImageElement | null = null;
+  let image: HTMLImageElement | HTMLCanvasElement | null = null;
   let imageUrl: string | null = null;
   let fill = 'rgb(255, 255, 255)';
 
@@ -996,6 +1724,62 @@ export function createSceneRenderer({
     return token.endsWith('%') ? (value / 100) * Math.min(width, height) : value;
   };
 
+  // An unset length falls back to its registered default, which engines without @property lack.
+  const lengthOr = (style: CSSStyleDeclaration, name: string, fallback: number) =>
+    style.getPropertyValue(name).trim() ? readLength(style, name) : fallback;
+
+  // Wells inside glass nested in the pane belong to that glass, which keeps its CSS material.
+  const measureWells = (pane: Pane, local: boolean) => {
+    const wells: Well[] = [];
+
+    for (const element of pane.element.querySelectorAll<HTMLElement>(WELL)) {
+      let nested = false;
+
+      for (
+        let node = element.parentElement;
+        node && node !== pane.element;
+        node = node.parentElement
+      ) {
+        if (registry.elements.has(node)) nested = true;
+      }
+
+      if (nested || element.getClientRects().length === 0) continue;
+
+      const style = getComputedStyle(element);
+
+      if (style.visibility !== 'visible') continue;
+
+      const rect = local ? localRect(element, root) : element.getBoundingClientRect();
+      const scale = element.offsetWidth ? rect.width / element.offsetWidth : 1;
+      const hx = rect.width / 2;
+      const hy = rect.height / 2;
+
+      if (hx <= 0 || hy <= 0) continue;
+
+      if (!observedWells.has(element)) {
+        observedWells.add(element);
+        resizeObserver.observe(element);
+      }
+
+      wells.push({
+        element,
+        cx: rect.left + hx - box.left,
+        cy: rect.top + hy - box.top,
+        hx,
+        hy,
+        radius: Math.min(
+          radiusOf(style, element.offsetWidth, element.offsetHeight) * scale,
+          hx,
+          hy,
+        ),
+        depth: lengthOr(style, '--lg-scene-well-depth', 10),
+        bevel: Math.max(lengthOr(style, '--lg-scene-well-bevel', 8), 1),
+      });
+    }
+
+    return wells;
+  };
+
   const measure = (pane: Pane, style: CSSStyleDeclaration) => {
     const { element } = pane;
     const local = root.getAttribute('data-lg-backdrop-space') !== 'viewport';
@@ -1018,12 +1802,19 @@ export function createSceneRenderer({
     [pane.cap, pane.lift] = faceRange(parseColour(style.getPropertyValue('--lg-scene-ink')));
     pane.press.target = clamp01(readNumber(style, '--lg-press'));
     pane.opacity = opacityOf(element, style);
+    pane.wells = measureWells(pane, local);
+  };
+
+  const forgetWell = (element: HTMLElement) => {
+    observedWells.delete(element);
+    resizeObserver.unobserve(element);
   };
 
   const release = (pane: Pane) => {
     pane.element.removeAttribute(ACTIVE);
     records.delete(pane.element);
     resizeObserver.unobserve(pane.element);
+    pane.wells.forEach((well) => forgetWell(well.element));
   };
 
   // Hands every element back to its CSS glass.
@@ -1137,6 +1928,26 @@ export function createSceneRenderer({
     // has no computed style, which is not a missing backdrop.
     if (!backdrop.isConnected || !readCanvasVisibility()) return;
 
+    if (painted) {
+      if (paintUnreadable) return;
+
+      if (paintVersion === 0) {
+        setAttribute(BACKDROP, 'loading');
+
+        return;
+      }
+
+      if (image !== backdrop) {
+        image = backdrop;
+        imageUrl = 'painted';
+        requestedUrl = 'painted';
+        dirty = true;
+        wake();
+      }
+
+      return;
+    }
+
     const url = firstUrl(getComputedStyle(backdrop).backgroundImage);
 
     if (url === requestedUrl) return;
@@ -1172,13 +1983,24 @@ export function createSceneRenderer({
     highlightStrength = Number.isFinite(highlight) ? highlight : 0;
   };
 
-  const coverFit = (width: number, height: number, source: HTMLImageElement) => {
-    const scale = Math.max(width / source.naturalWidth, height / source.naturalHeight);
+  // A painted canvas is drawn at the backdrop's own size, so it covers the box exactly.
+  const naturalSize = (source: HTMLImageElement | HTMLCanvasElement) =>
+    source instanceof HTMLImageElement
+      ? { width: source.naturalWidth, height: source.naturalHeight }
+      : { width: Math.max(backdropBox.width, 1), height: Math.max(backdropBox.height, 1) };
+
+  const coverFit = (
+    width: number,
+    height: number,
+    source: HTMLImageElement | HTMLCanvasElement,
+  ) => {
+    const natural = naturalSize(source);
+    const scale = Math.max(width / natural.width, height / natural.height);
 
     return {
       scale,
-      offsetX: (width - source.naturalWidth * scale) / 2,
-      offsetY: (height - source.naturalHeight * scale) / 2,
+      offsetX: (width - natural.width * scale) / 2,
+      offsetY: (height - natural.height * scale) / 2,
     };
   };
 
@@ -1192,11 +2014,16 @@ export function createSceneRenderer({
     try {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, raster.canvas);
     } catch (error) {
+      paintUnreadable = painted;
       fail(
         'backdrop',
-        `the backdrop image ${describeUrl(raster.url)} cannot be read by WebGL (${
-          error instanceof Error ? error.message : String(error)
-        }). Serve it from this origin or with CORS headers.`,
+        painted
+          ? `the painted backdrop cannot be read by WebGL (${
+              error instanceof Error ? error.message : String(error)
+            }). Draw only images from this origin or served with CORS headers into it.`
+          : `the backdrop image ${describeUrl(raster.url)} cannot be read by WebGL (${
+              error instanceof Error ? error.message : String(error)
+            }). Serve it from this origin or with CORS headers.`,
       );
 
       return false;
@@ -1228,13 +2055,15 @@ export function createSceneRenderer({
 
     const textureWidth = Math.max(1, Math.ceil(width * density));
     const textureHeight = Math.max(1, Math.ceil(height * density));
-    const key = `${textureWidth}x${textureHeight}@${density}|${fill}|${imageUrl}`;
+    const key = `${textureWidth}x${textureHeight}@${density}|${fill}|${imageUrl}#${paintVersion}`;
 
     if (raster?.key === key) return uploaded || upload();
 
     const now = performance.now();
 
+    // A repaint is already paced by the scene, so only a resize waits out the throttle.
     if (
+      !painted &&
       raster &&
       raster.url === imageUrl &&
       uploaded &&
@@ -1256,10 +2085,11 @@ export function createSceneRenderer({
     // background. Firefox resamples an SVG drawn at a fractional size, which
     // would blur the glass by half a pixel.
     const fit = coverFit(width, height, image);
+    const natural = naturalSize(image);
     const left = Math.round(fit.offsetX * density);
     const top = Math.round(fit.offsetY * density);
-    const drawnWidth = Math.round((fit.offsetX + image.naturalWidth * fit.scale) * density) - left;
-    const drawnHeight = Math.round((fit.offsetY + image.naturalHeight * fit.scale) * density) - top;
+    const drawnWidth = Math.round((fit.offsetX + natural.width * fit.scale) * density) - left;
+    const drawnHeight = Math.round((fit.offsetY + natural.height * fit.scale) * density) - top;
 
     target.width = textureWidth;
     target.height = textureHeight;
@@ -1276,8 +2106,8 @@ export function createSceneRenderer({
       height: textureHeight,
       left,
       top,
-      stepX: drawnWidth / image.naturalWidth,
-      stepY: drawnHeight / image.naturalHeight,
+      stepX: drawnWidth / natural.width,
+      stepY: drawnHeight / natural.height,
     };
     rasterAt = now;
     uploaded = false;
@@ -1306,6 +2136,7 @@ export function createSceneRenderer({
       presence: createSpring(0.35, 0.3, snapPresence ? 1 : 0),
       press: createSpring(0.2, 0.3, 0),
       ghost: false,
+      wells: [],
     };
   };
 
@@ -1365,6 +2196,14 @@ export function createSceneRenderer({
       pane.presence.target = 0;
     }
 
+    const wellsNow = new Set(
+      [...records.values()].flatMap((pane) => pane.wells.map((well) => well.element)),
+    );
+
+    for (const element of observedWells) {
+      if (!wellsNow.has(element)) forgetWell(element);
+    }
+
     let moving = false;
 
     for (const pane of records.values()) {
@@ -1421,7 +2260,67 @@ export function createSceneRenderer({
       frame.set([pane.cap, pane.lift], FACE + index * 2);
     });
 
+    let wells = 0;
+
+    for (const pane of drawn) {
+      const presence = clamp01(pane.presence.value);
+      const scale = 0.6 + 0.4 * presence;
+
+      for (const well of pane.wells) {
+        if (wells >= MAX_WELLS) {
+          warnOnce('wells', `a scene draws at most ${MAX_WELLS} wells, so the rest stay flat.`);
+
+          break;
+        }
+
+        frame.set(
+          [
+            pane.cx + (well.cx - pane.cx) * scale,
+            pane.cy + (well.cy - pane.cy) * scale,
+            well.hx * scale,
+            well.hy * scale,
+          ],
+          WELL_RECT + wells * 4,
+        );
+        frame.set(
+          [well.radius * scale, well.depth * presence * pane.opacity, well.bevel * scale, 0],
+          WELL_PROFILE + wells * 4,
+        );
+        wells += 1;
+      }
+    }
+
+    frame[WELLS] = wells;
+
     frame.set([optics.ior, optics.thickness, optics.dispersion, optics.specular], OPTICS);
+    frame[DOME] = optics.dome;
+
+    // The top of the tallest lens bounds every ray's search.
+    const tallest = drawn.reduce(
+      (peak, pane) =>
+        Math.max(
+          peak,
+          LENS_PEAK * optics.dome * Math.min(pane.hx, pane.hy) * (0.6 + 0.4 * pane.presence.value),
+        ),
+      0,
+    );
+
+    if (optics.viewer > 0) {
+      // The eye looks from the middle of the viewport, so scrolling moves it across the scene.
+      const rect = root.getBoundingClientRect();
+
+      frame.set(
+        [
+          window.innerWidth / 2 - rect.left - root.clientLeft,
+          window.innerHeight / 2 - rect.top - root.clientTop,
+          optics.viewer,
+          tallest,
+        ],
+        EYE,
+      );
+    } else {
+      frame.set([0, 0, 0, tallest], EYE);
+    }
 
     frame[TIME] = flowing ? flowTime : 0;
     frame.set([shadowStrength, highlightStrength, flowing ? 1 : 0, ratio], LOOK);
@@ -1672,7 +2571,19 @@ export function createSceneRenderer({
 
       if (changed(FACE, MAX_PANES * 2)) gl.uniform2fv(uniforms.u_face, frame, FACE, MAX_PANES * 2);
 
+      if (changed(WELL_RECT, MAX_WELLS * 4))
+        gl.uniform4fv(uniforms.u_well, frame, WELL_RECT, MAX_WELLS * 4);
+
+      if (changed(WELL_PROFILE, MAX_WELLS * 4))
+        gl.uniform4fv(uniforms.u_wellProfile, frame, WELL_PROFILE, MAX_WELLS * 4);
+
+      if (changed(WELLS)) gl.uniform1i(uniforms.u_wells, frame[WELLS]);
+
       if (changed(OPTICS, 4)) gl.uniform4fv(uniforms.u_optics, frame, OPTICS, 4);
+
+      if (changed(DOME)) gl.uniform1f(uniforms.u_dome, frame[DOME]);
+
+      if (changed(EYE, 4)) gl.uniform4fv(uniforms.u_eye, frame, EYE, 4);
 
       if (changed(LOOK, 4)) gl.uniform4fv(uniforms.u_look, frame, LOOK, 4);
 
@@ -1743,6 +2654,19 @@ export function createSceneRenderer({
           return true;
 
         if (node === root) break;
+      }
+
+      for (const well of pane.wells) {
+        for (
+          let node: Element | null = well.element;
+          node && node !== pane.element && !checked.has(node);
+          node = node.parentElement
+        ) {
+          checked.add(node);
+
+          if (node.getAnimations().some((animation) => animation.playState === 'running'))
+            return true;
+        }
       }
     }
 
@@ -2049,6 +2973,44 @@ export function createSceneRenderer({
     wake();
   };
 
+  const withinPane = (element: HTMLElement | null) => {
+    for (let node = element; node && node !== root; node = node.parentElement) {
+      if (records.has(node)) return true;
+    }
+
+    return false;
+  };
+
+  // The canvas draws a pane from its own style and box, so what the pane holds can only resize
+  // it, which the ResizeObserver reports. A live counter on glass therefore leaves the canvas
+  // asleep, while the pane's own attributes, animations and transitions still wake it.
+  // A well moves the glass itself, so what adds, removes or moves one is never just contents.
+  const holdsWell = (node: Node) =>
+    node instanceof Element && (node.matches(WELL) || node.querySelector(WELL) !== null);
+
+  const movesWell = (mutation: MutationRecord) =>
+    mutation.type === 'childList'
+      ? [...mutation.addedNodes, ...mutation.removedNodes].some(holdsWell)
+      : mutation.type === 'attributes' &&
+        (mutation.attributeName === 'data-lg-scene-well' || holdsWell(mutation.target));
+
+  const changesPaneContents = (mutation: MutationRecord) =>
+    !movesWell(mutation) &&
+    withinPane(
+      // A childList target holds the nodes it gained or lost. Text lies inside its parent, and
+      // an attribute belongs to its own element.
+      mutation.type === 'childList' && mutation.target instanceof HTMLElement
+        ? mutation.target
+        : mutation.target.parentElement,
+    );
+
+  const onMotion = (event: Event) => {
+    const { target } = event;
+
+    if (!(target instanceof Element) || holdsWell(target) || !withinPane(target.parentElement))
+      onChange();
+  };
+
   // Mutations the renderer causes itself never wake it.
   const rootObserver = new MutationObserver((mutations) => {
     const relevant = mutations.some(
@@ -2056,7 +3018,8 @@ export function createSceneRenderer({
         mutation.target !== canvas &&
         mutation.target !== probe &&
         mutation.target !== backdrop &&
-        !(mutation.type === 'attributes' && mutation.attributeName?.startsWith(ACTIVE)),
+        !(mutation.type === 'attributes' && OWN_ATTRIBUTES.has(mutation.attributeName ?? '')) &&
+        !changesPaneContents(mutation),
     );
 
     if (!relevant) return;
@@ -2113,7 +3076,9 @@ export function createSceneRenderer({
     onChange();
   });
 
-  const wakeEvents = ['focusin', 'focusout', ...visibilityEvents] as const;
+  const wakeEvents = ['focusin', 'focusout'] as const;
+
+  const motionEvents = ['transitionrun', 'animationstart'] as const;
 
   rootObserver.observe(root, {
     attributes: true,
@@ -2139,6 +3104,7 @@ export function createSceneRenderer({
   resizeObserver.observe(root);
   intersectionObserver.observe(root);
   wakeEvents.forEach((type) => root.addEventListener(type, onChange));
+  motionEvents.forEach((type) => root.addEventListener(type, onMotion));
   window.addEventListener('resize', onChange);
   // Scrolling can change pane or viewport-backdrop coordinates, which pack detects. It does
   // not invalidate an unchanged local raster: the compositor can reuse it while it turns.
@@ -2164,6 +3130,14 @@ export function createSceneRenderer({
       dirty = true;
       wake();
     },
+    backdropChanged() {
+      if (!painted || destroyed) return;
+
+      paintVersion += 1;
+      dirty = true;
+      checkBackdrop();
+      wake();
+    },
     destroy() {
       destroyed = true;
       stop();
@@ -2178,6 +3152,7 @@ export function createSceneRenderer({
       intersectionObserver.disconnect();
       unsubscribe();
       wakeEvents.forEach((type) => root.removeEventListener(type, onChange));
+      motionEvents.forEach((type) => root.removeEventListener(type, onMotion));
       window.removeEventListener('resize', onChange);
       window.removeEventListener('scroll', wake, { capture: true });
       document.removeEventListener('visibilitychange', onVisibility);

@@ -14,8 +14,10 @@ pnpm install --frozen-lockfile
 pnpm format:check
 pnpm registry:check-generated
 pnpm check:registry
+node scripts/build-palette-preview.mjs --check
 pnpm check:dead-code
 pnpm test:braces-security
+pnpm test:palette-input
 pnpm test:analytics-consent
 pnpm test:error-reports
 pnpm test:error-startup
@@ -94,6 +96,18 @@ source.
   into clean copies of the stock fixtures and checks it in Chrome, including
   that its lens matches Glassy UI's own. It also checks that WebKit and Firefox
   keep the frost without the bend.
+- **Palette preview:** the `/guides/shadcn-theme` guide's preview draws
+  `src/components/docs/palette-preview-stock.tsx` in a frame styled by
+  `public/guides/shadcn-theme/palette-preview.css`, which
+  `scripts/build-palette-preview.mjs` compiles from the theme item and the
+  new-york template; `pnpm theme:build` rebuilds it. After changing either file,
+  the theme or the palette reader in `src/lib/shadcn-palette.ts`, run
+  `pnpm test:palette-input`, then
+  `pnpm check:palette-preview <base-url> [artifact-directory]`. It pastes
+  palettes and unsupported input in Chrome at desktop and mobile widths, checks
+  both modes, the tint override and install copies and that no request leaves
+  the site or carries the paste, then checks that WebKit and Firefox keep the
+  frost without the lens.
 - **shadcn drop-ins:** after changing `registry/glassyui-shadcn/` (the drop-ins
   and `glassy-ui.css`, which draws Glassy UI's look) or
   `registry/glassyui/glassy-engine.tsx`, run `pnpm theme:build`, then
@@ -210,7 +224,10 @@ pnpm format:check <changed-files>
 ## Component scope
 
 Reusable components live in `src/components/liquid` and registry-ready copies
-live in `registry/glassyui`.
+live in `registry/glassyui`. Shared renderers, refraction helpers, motion and
+scene registration live in `registry/glassyui/lib`; site components import those
+sources directly. Keep their imports inside the registry so standalone
+installations stay self-contained.
 
 Do not import docs-only code into registry files:
 

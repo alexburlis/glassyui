@@ -9,7 +9,7 @@ import {
   motionReduced,
   retuneSpring,
   stepSpring,
-} from './internal/liquid-motion';
+} from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { GlassSurface } from './surface';
 import './styles/header.css';

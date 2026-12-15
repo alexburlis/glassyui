@@ -45,9 +45,10 @@
     "wallpaper:build": "node scripts/build-desk-wallpaper.mjs",
     "registry:build": "node scripts/build-install-registry.mjs",
     "registry:check-generated": "node scripts/check-generated-registry.mjs",
-    "theme:build": "node scripts/build-shadcn-theme.mjs && pnpm registry:build",
+    "theme:build": "node scripts/build-shadcn-theme.mjs && pnpm registry:build && node scripts/build-palette-preview.mjs",
     "check:shadcn-theme": "node scripts/check-shadcn-theme.mjs",
     "check:shadcn-dropins": "node scripts/check-shadcn-theme.mjs --dropins",
+    "check:palette-preview": "node scripts/check-palette-preview.mjs",
     "check:refraction-visuals": "node scripts/check-refraction-visuals.mjs",
     "check:glass-material": "node scripts/check-glass-material.mjs",
     "check:glass-scene": "node scripts/check-glass-scene.mjs",
@@ -66,6 +67,7 @@
     "test:error-startup": "node scripts/test-error-startup.mjs",
     "test:build-upload": "node scripts/test-build-upload.mjs",
     "test:braces-security": "node scripts/test-braces-security.mjs",
+    "test:palette-input": "node scripts/test-palette-input.mjs",
     "check:error-reports": "node scripts/check-error-reports.mjs",
     "smoke:blog": "node scripts/smoke-blog.mjs",
     "blogkit:prove": "mdx-blog-kit prove --contract blogkit.site.json"
@@ -128,7 +130,7 @@
       "@modelcontextprotocol/sdk": "1.32.0",
       "proxy-addr": "2.0.8",
       "postcss-selector-parser": "7.1.6",
-      "hono": "4.13.11",
+      "hono": "4.13.16",
       "posthog-js>dompurify": "3.4.17",
       "ajv>fast-uri": "3.1.9",
       "@dotenvx/dotenvx>systeminformation": "5.33.19",
@@ -139,10 +141,10 @@
       "express-rate-limit>ip-address": "10.7.6",
       "eslint-plugin-react-hooks>zod": "4.6.7",
       "knip>zod": "4.6.7",
-      "@sentry/bundler-plugin-core>glob": "14.0.3",
-      "@sentry/bundler-plugins>glob": "14.0.3",
-      "@ts-morph/common>minimatch": "11.0.4",
-      "@typescript-eslint/typescript-estree>minimatch": "11.0.4"
+      "@sentry/bundler-plugin-core>glob": "14.0.6",
+      "@sentry/bundler-plugins>glob": "14.0.6",
+      "@ts-morph/common>minimatch": "11.0.8",
+      "@typescript-eslint/typescript-estree>minimatch": "11.0.8"
     },
     "patchedDependencies": {
       "braces@3.0.3": "patches/braces@3.0.3.patch",

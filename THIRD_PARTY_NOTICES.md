@@ -4,9 +4,12 @@
 
 The stock and derived component files in `registry/glassyui-shadcn/`, their
 generated `public/r/glassy-ui-*.json` payloads, the CLI-written files under
-`fixtures/shadcn-theme-consumer/` and the theme values in `palettes.json` are
-covered by the following notice. The copied drop-in installation carries this
-notice in `registry/glassyui/glassy-engine.tsx`.
+`fixtures/shadcn-theme-consumer/`, the theme values in `palettes.json`, the
+stock markup in `src/components/docs/palette-preview-stock.tsx`, the neutral
+palette in `src/lib/shadcn-palette.ts` and the stylesheet generated from them,
+`public/guides/shadcn-theme/palette-preview.css`, are covered by the following
+notice. The copied drop-in installation carries this notice in
+`registry/glassyui/glassy-engine.tsx`.
 
 MIT License
 

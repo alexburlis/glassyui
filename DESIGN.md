@@ -202,15 +202,15 @@ token in `src/styles/liquid.css`.
   a card with only a poster stays still. Phones load only the poster. The home
   page and the templates page share a gallery and the same purchase summary.
   Each group's title counts the cards in that group.
-- Free templates come first. The **Pro template previews** group shows ten
+- Free templates come first. The **Pro template previews** group shows eleven
   designs. Northstar and Tempo sit beside the Pro tile, with three more posters
-  fanned out on the tile. The remaining eight sit under **More Pro templates**,
-  four per row on wide screens. On phones each row scrolls to the screen edges,
+  fanned out on the tile. The remaining nine sit under **More Pro templates**,
+  three per row on wide screens. On phones each row scrolls to the screen edges,
   leaving part of the next card in view.
 - A free card links to its page. A Pro card opens a dialog with the selected
-  preview. Buyers can browse the ten designs with the round glass controls,
+  preview. Buyers can browse the eleven designs with the round glass controls,
   arrow keys, a swipe or the thumbnail strip. The counter tracks the selected
-  design. The dialog and tile show that the purchase includes all twelve
+  design. The dialog and tile show that the purchase includes all thirteen
   templates. Dashboard and Docs are also included in the buyer library.
 - The dialog shows the one-time price, refund terms and a **Buy Pro** button
   that opens Stripe checkout. “Plus any tax” sits under the button. On phones

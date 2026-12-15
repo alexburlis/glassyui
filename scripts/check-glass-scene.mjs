@@ -10,7 +10,9 @@ import { chromium, firefox, webkit } from 'playwright';
 // only where the glass tilts, tint the shadow of tinted glass, merge nearby
 // glass, ignore where the pointer is, sleep when nothing moves, and step aside for
 // accessibility settings, a missing WebGL2 context, a lost one and a backdrop
-// it may not read. It must download a same-origin backdrop once. Headless
+// it may not read. It must download a same-origin backdrop once, and a painted
+// backdrop must reach the glass when it changes, at its own frame rate, only on
+// screen and with motion allowed, and show without WebGL too. Headless
 // WebKit and Firefox never paint backdrop-filter, so there the canvas is the
 // only glass a run can see. The liquid motion of the controls needs no WebGL
 // and is proved here too.
@@ -26,16 +28,27 @@ if (!baseUrl) {
 
 const engines = (process.env.GLASS_ENGINES ?? 'chromium,webkit,firefox').split(',');
 
-// The WebGL scene, backdrop loading, liquid control motion, or the preference switch's own motion.
+// The WebGL scene, what its panes hold, painted backdrops, wells, backdrop loading, liquid control
+// motion, or the preference switch's own motion. The scene suite includes the panes, painted and
+// wells suites.
 const suites = new Set((process.env.GLASS_SUITES ?? 'scene,motion').split(','));
 
-const supportedSuites = new Set(['scene', 'contracts', 'preferences', 'motion']);
+const supportedSuites = new Set([
+  'scene',
+  'panes',
+  'painted',
+  'wells',
+  'optics',
+  'contracts',
+  'preferences',
+  'motion',
+]);
 
 const invalidSuites = [...suites].filter((suite) => !supportedSuites.has(suite));
 
 if (invalidSuites.length) {
   console.error(
-    `Invalid GLASS_SUITES: ${invalidSuites.map((suite) => suite || '(empty)').join(', ')}. Choose scene, contracts, preferences or motion.`,
+    `Invalid GLASS_SUITES: ${invalidSuites.map((suite) => suite || '(empty)').join(', ')}. Choose scene, panes, painted, wells, optics, contracts, preferences or motion.`,
   );
   process.exit(1);
 }
@@ -50,6 +63,9 @@ const launchers = { chromium, firefox, webkit };
 const preferenceStorageKey = 'glassy-ui-preferences';
 
 const scene = '[data-release-demo="glass-scene"] .lg-scene';
+
+// The same page's painted example: a sun that rises as the scene scrolls up the window.
+const paintedScene = '.glassy-sunrise-example';
 
 const deskScene = '.home-desk .lg-scene';
 
@@ -399,6 +415,41 @@ async function analyse(statsPage, images, operations) {
           return { max: largest, at };
         }
 
+        // Pixels brighter or darker than all eight neighbours by more than a threshold: stray
+        // pixels, which neither smooth light nor a thin line makes.
+        if (operation.type === 'speckle') {
+          const bounds = boundsOf(image, rect);
+          const threshold = operation.threshold ?? 24;
+          let count = 0;
+          let at = null;
+          eachPixel(
+            image,
+            rect,
+            exclude,
+            (x, y) => {
+              const neighbours = [-1, 0, 1]
+                .flatMap((dx) => [-1, 0, 1].map((dy) => [x + dx, y + dy]))
+                .filter(([nx, ny]) => nx !== x || ny !== y);
+
+              if (!neighbours.every(([nx, ny]) => counts(nx, ny, bounds, exclude, only))) return;
+
+              const here = luminance(pixel(image, x, y));
+              const steps = neighbours.map(([nx, ny]) => here - luminance(pixel(image, nx, ny)));
+
+              if (
+                steps.every((step) => step > threshold) ||
+                steps.every((step) => step < -threshold)
+              ) {
+                count += 1;
+                at ??= [x, y];
+              }
+            },
+            only,
+          );
+
+          return { count, at };
+        }
+
         if (operation.type === 'mean') {
           const sum = [0, 0, 0];
           let count = 0;
@@ -634,10 +685,36 @@ async function countFrames(page, duration) {
   return after - before;
 }
 
+// The scene's frames and the browser's own frames over the same interval.
+async function countPacedFrames(page, duration) {
+  return page.evaluate(async (duration) => {
+    const before = window.__glassFrames;
+    const browser = await window.__glassBrowserFrames(duration);
+
+    return { scene: window.__glassFrames - before, browser };
+  }, duration);
+}
+
 function instrument(context) {
   return context.addInitScript(() => {
     window.__glassFrames = 0;
     const request = window.requestAnimationFrame.bind(window);
+
+    // Counts the frames the browser itself delivers, without adding to __glassFrames.
+    window.__glassBrowserFrames = (duration) =>
+      new Promise((resolve) => {
+        let frames = 0;
+        const end = performance.now() + duration;
+
+        const tick = (time) => {
+          if (time >= end) return resolve(frames);
+
+          frames += 1;
+          request(tick);
+        };
+
+        request(tick);
+      });
 
     window.requestAnimationFrame = (callback) => {
       window.__glassFrames += 1;
@@ -1444,6 +1521,647 @@ async function checkDemo(engine, browser, statsPage, results) {
   }
 }
 
+// What a drawn pane holds. Copies of the demo's buttons stand in for nested ones, since the
+// cascade sees the same classes and attributes and the canvas never draws nested glass.
+async function checkPaneContents(engine, browser, statsPage, results) {
+  const context = await newContext(browser);
+  const log = [];
+  const pane = `${scene} .glassy-scene-example-card`;
+
+  try {
+    await instrument(context);
+    const page = await context.newPage();
+    watchConsole(page, log);
+    await openDemo(page);
+    await waitForRenderer(page, scene, 'webgl');
+    await settle(page);
+
+    await run(
+      engine,
+      'F28 a prominent button on a drawn pane keeps its tint',
+      results,
+      async () => {
+        try {
+          // The nested copies carry the Chromium lens, as a nested GlassButton does there.
+          const faces = await page.evaluate((target) => {
+            const root = document.querySelector(target);
+            const card = root.querySelector('.glassy-scene-example-card');
+
+            const place = (source, parent, name, lens) => {
+              const button = source.cloneNode(true);
+
+              button.removeAttribute('data-lg-scene');
+
+              if (lens) button.setAttribute('data-lg-lens', 'active');
+              else button.removeAttribute('data-lg-lens');
+
+              button.setAttribute('data-pane-probe', name);
+              parent.append(button);
+              const style = getComputedStyle(button.querySelector('.lg-button__distortion'));
+
+              return style.backdropFilter || style.webkitBackdropFilter;
+            };
+
+            const prominent = root.querySelector('.lg-button--prominent');
+
+            return {
+              pane: card.getAttribute('data-lg-scene'),
+              prominent: place(prominent, card, 'prominent', true),
+              plain: place(root.querySelector('.lg-button--primary'), card, 'plain', true),
+              // A prominent button's own face, off the scene and without the lens.
+              reference: place(prominent, document.body, 'reference', false),
+            };
+          }, scene);
+
+          assert.equal(faces.pane, 'active', 'the canvas must draw the card the buttons sit on');
+          assert.equal(
+            faces.prominent,
+            faces.reference,
+            `a prominent button on a drawn pane must keep its tint and drop the lens (${faces.prominent})`,
+          );
+          assert.match(
+            faces.plain,
+            /^blur\([\d.]+px\)$/,
+            `any other button on a drawn pane must keep only its frost (${faces.plain})`,
+          );
+
+          // Only Chromium paints backdrop filters headless.
+          if (engine !== 'chromium') return faces;
+
+          await addStyle(page, '[data-pane-probe] .lg-button__label { color: transparent; }');
+          await settle(page);
+          const button = await boxOf(page, `${pane} [data-pane-probe="prominent"]`);
+          const { png, clip } = await sceneShot(page, `${engine}-nested-prominent.png`);
+
+          const [centre] = await analyse(statsPage, { a: png }, [
+            {
+              type: 'mean',
+              rect: {
+                x: button.x - clip.x + button.width * 0.2,
+                y: button.y - clip.y + button.height / 2 - 3,
+                width: 8,
+                height: 6,
+              },
+            },
+          ]);
+
+          const [red, green, blue] = centre.rgb;
+          assert.ok(
+            blue > red + 60 && blue > green + 20,
+            `a prominent button on a drawn pane must read accent blue (rgb ${centre.rgb.map(Math.round)})`,
+          );
+
+          return { ...faces, rgb: centre.rgb.map(Math.round) };
+        } finally {
+          await page.evaluate(() =>
+            document.querySelectorAll('[data-pane-probe]').forEach((node) => node.remove()),
+          );
+          await clearStyles(page);
+          await settle(page);
+        }
+      },
+    );
+
+    await run(engine, 'F29 glass keeps a subgrid', results, async () => {
+      // Three panels share their parent's two rows, as feature cards do, over screens whose
+      // content differs in height.
+      const panels = await page.evaluate(() => {
+        const grid = document.createElement('div');
+
+        grid.style.cssText =
+          'position: absolute; top: 0; left: 0; display: grid; grid-template-columns: repeat(3, 160px); column-gap: 16px;';
+
+        for (const height of [40, 80, 60]) {
+          const panel = document.createElement('div');
+          const screen = document.createElement('div');
+          const figure = document.createElement('div');
+          const copy = document.createElement('p');
+
+          panel.className = 'lg-glass-surface lg-panel--card';
+          panel.style.cssText =
+            'display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0;';
+          figure.style.height = `${height}px`;
+          copy.style.margin = '0';
+          copy.textContent = 'Copy';
+          screen.append(figure);
+          panel.append(screen, copy);
+          grid.append(panel);
+        }
+
+        document.body.append(grid);
+
+        const measured = [...grid.children].map((panel) => ({
+          screen: panel.children[0].getBoundingClientRect().height,
+          copy: panel.children[1].getBoundingClientRect().top,
+        }));
+
+        grid.remove();
+
+        return measured;
+      });
+
+      const spread = (values) => Math.max(...values) - Math.min(...values);
+      const screens = panels.map((panel) => panel.screen);
+      const copies = panels.map((panel) => panel.copy);
+
+      assert.ok(spread(screens) < 0.5, `the screens must share their row's height (${screens})`);
+      assert.ok(spread(copies) < 0.5, `the copy under the screens must start level (${copies})`);
+
+      return panels;
+    });
+
+    await run(engine, 'F30 changes inside a pane leave the canvas asleep', results, async () => {
+      await addStyle(page, '@keyframes pane-probe-roll { from { transform: translateY(100%); } }');
+      await settle(page);
+
+      try {
+        // Counts each time the renderer reports its loop running again, whatever the frame rate.
+        await page.evaluate((root) => {
+          const node = document.querySelector(root);
+
+          window.__sceneWakes = 0;
+          new MutationObserver(() => {
+            if (node.getAttribute('data-lg-scene-state') === 'running') window.__sceneWakes += 1;
+          }).observe(node, { attributeFilter: ['data-lg-scene-state'] });
+        }, scene);
+
+        const resting = await countFrames(page, 1_000);
+
+        // Like a live counter, text changes in place four times a second for two seconds and a
+        // rolling figure replaces the last one. Neither changes the pane's size.
+        const ticking = await page.evaluate(async (target) => {
+          const card = document.querySelector(target);
+          const text = card.querySelector('p').firstChild;
+          const original = text.nodeValue;
+          const frames = window.__glassFrames;
+          const wakes = window.__sceneWakes;
+          let figure = null;
+
+          for (let tick = 0; tick < 8; tick += 1) {
+            text.nodeValue = `${original} ${tick}`;
+            figure?.remove();
+            figure = document.createElement('span');
+            figure.textContent = String(tick);
+            figure.style.cssText =
+              'position: absolute; top: 0; right: 0; animation: pane-probe-roll 200ms both;';
+            card.append(figure);
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+
+          const changed = {
+            frames: window.__glassFrames - frames,
+            wakes: window.__sceneWakes - wakes,
+          };
+
+          figure.remove();
+          text.nodeValue = original;
+
+          return changed;
+        }, pane);
+
+        await settle(page);
+
+        const woken = await page.evaluate(async (target) => {
+          const card = document.querySelector(target);
+          const frames = window.__glassFrames;
+          const wakes = window.__sceneWakes;
+
+          card.setAttribute('data-pane-wake', '');
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          card.removeAttribute('data-pane-wake');
+
+          return { frames: window.__glassFrames - frames, wakes: window.__sceneWakes - wakes };
+        }, pane);
+
+        assert.ok(resting <= 3, `the settled scene must be asleep (${resting} frames per second)`);
+        assert.ok(
+          ticking.wakes === 0 && ticking.frames <= 3,
+          `changes inside a pane must leave the canvas asleep (${ticking.wakes} wakes, ${ticking.frames} frames in 2 seconds)`,
+        );
+        assert.ok(
+          woken.wakes >= 1,
+          `a change to the pane itself must wake the canvas (${woken.wakes} wakes, ${woken.frames} frames)`,
+        );
+
+        return { resting, ticking, woken };
+      } finally {
+        await clearStyles(page);
+        await settle(page);
+      }
+    });
+  } finally {
+    const found = problems(log);
+    results.panesConsole = log;
+
+    if (found.length)
+      failures.push(`${engine} panes console: ${found.map((entry) => entry.text).join(' | ')}`);
+
+    await context.close();
+  }
+}
+
+// Times, in the painted example, each call of its painter (the scene sets the context to CSS
+// pixels right before one), each upload of its backdrop and each draw of its glass.
+function instrumentPainted(context) {
+  return context.addInitScript((target) => {
+    window.__painted = { paints: [], uploads: [], draws: 0 };
+
+    const { setTransform } = CanvasRenderingContext2D.prototype;
+    const { texImage2D, drawArrays } = WebGL2RenderingContext.prototype;
+
+    CanvasRenderingContext2D.prototype.setTransform = function setTransformProbe(...args) {
+      if (this.canvas.matches?.(`${target} .lg-scene-backdrop`))
+        window.__painted.paints.push(performance.now());
+
+      return setTransform.apply(this, args);
+    };
+
+    WebGL2RenderingContext.prototype.texImage2D = function texImage2DProbe(...args) {
+      if (this.canvas.closest?.(target)) window.__painted.uploads.push(performance.now());
+
+      return texImage2D.apply(this, args);
+    };
+
+    WebGL2RenderingContext.prototype.drawArrays = function drawArraysProbe(...args) {
+      if (this.canvas.closest?.(target)) window.__painted.draws += 1;
+
+      return drawArrays.apply(this, args);
+    };
+  }, paintedScene);
+}
+
+async function openPainted(page) {
+  await page.goto(new URL('/components/glass-scene', baseUrl).href, { waitUntil: 'load' });
+  await page.locator(paintedScene).scrollIntoViewIfNeeded();
+}
+
+// Scrolls the painted example's top to this far below the top of the window, so its sun stands
+// part way up behind the drop and the next scroll moves it there.
+function placePainted(page, top) {
+  return page.evaluate(
+    ({ target, offset }) =>
+      window.scrollBy({
+        top: document.querySelector(target).getBoundingClientRect().top - offset,
+        behavior: 'instant',
+      }),
+    { target: paintedScene, offset: top },
+  );
+}
+
+// Calls of the painter, uploads, draws and animation frames per second over a stretch of time,
+// optionally while the page scrolls a pixel every 4 ms, back and forth over 100 px. Also the
+// longest wait from a call of the painter to the upload that followed it.
+function paintedRates(page, duration, scrolling = false) {
+  return page.evaluate(
+    async ({ span, moving }) => {
+      const { paints, uploads } = window.__painted;
+      const first = { paints: paints.length, uploads: uploads.length };
+      const draws = window.__painted.draws;
+      const frames = window.__glassFrames;
+      const begin = performance.now();
+      let step = 0;
+
+      const timer = setInterval(() => {
+        if (!moving) return;
+
+        window.scrollBy({ top: step % 200 < 100 ? 1 : -1, behavior: 'instant' });
+        step += 1;
+      }, 4);
+
+      await new Promise((resolve) => setTimeout(resolve, span));
+      clearInterval(timer);
+
+      const seconds = (performance.now() - begin) / 1000;
+      const rate = (count) => Number((count / seconds).toFixed(1));
+      let slowest = 0;
+
+      for (const upload of uploads.slice(first.uploads)) {
+        const painted = paints.findLast((paint) => paint <= upload);
+
+        if (painted !== undefined) slowest = Math.max(slowest, upload - painted);
+      }
+
+      return {
+        paints: rate(paints.length - first.paints),
+        uploads: rate(uploads.length - first.uploads),
+        draws: rate(window.__painted.draws - draws),
+        frames: rate(window.__glassFrames - frames),
+        slowestUpload: Number(slowest.toFixed(1)),
+      };
+    },
+    { span: duration, moving: scrolling },
+  );
+}
+
+// The backdrop canvas, drawn where it shows within a screenshot clipped to the scene.
+async function paintedPicture(page, clip) {
+  const url = await page.evaluate(
+    ({ target, area }) => {
+      const layer = document.querySelector(`${target} .lg-scene-backdrop`);
+      const box = layer.getBoundingClientRect();
+      const copy = document.createElement('canvas');
+
+      copy.width = area.width;
+      copy.height = area.height;
+      copy.getContext('2d').drawImage(layer, box.x - area.x, box.y - area.y, box.width, box.height);
+
+      return copy.toDataURL('image/png');
+    },
+    { target: paintedScene, area: clip },
+  );
+
+  return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+}
+
+// Where the example's backdrop layer and glass sit, relative to a screenshot clip.
+function paintedLayout(page, clip) {
+  return page.evaluate(
+    ({ target, area }) => {
+      const root = document.querySelector(target);
+
+      const local = (node) => {
+        const box = node.getBoundingClientRect();
+
+        return { x: box.x - area.x, y: box.y - area.y, width: box.width, height: box.height };
+      };
+
+      return {
+        scene: local(root),
+        layer: local(root.querySelector('.lg-scene-backdrop')),
+        layerTag: root.querySelector('.lg-scene-backdrop').localName,
+        panes: [...root.querySelectorAll('.lg-glass-surface, .lg-scene-drop')].map(local),
+        drop: local(root.querySelector('.lg-scene-drop')),
+      };
+    },
+    { target: paintedScene, area: clip },
+  );
+}
+
+async function checkPaintedBackdrop(engine, browser, statsPage, results) {
+  await checkPaintedWithoutWebgl(engine, browser, statsPage, results);
+
+  const context = await newContext(browser);
+  const log = [];
+
+  try {
+    await instrument(context);
+    await instrumentPainted(context);
+    const page = await context.newPage();
+    watchConsole(page, log);
+
+    await run(engine, 'F31 a painted scene draws with webgl', results, async () => {
+      await openPainted(page);
+      await waitForRenderer(page, paintedScene, 'webgl');
+      await placePainted(page, 600);
+      await settle(page, paintedScene);
+      const clip = roundClip(await boxOf(page, paintedScene));
+      const layout = await paintedLayout(page, clip);
+
+      const drawn = await page.evaluate(
+        (target) => ({
+          panes: document.querySelectorAll(`${target} [data-lg-scene="active"]`).length,
+          uploads: window.__painted.uploads.length,
+          draws: window.__painted.draws,
+        }),
+        paintedScene,
+      );
+
+      assert.equal(layout.layerTag, 'canvas', 'a painter must paint a canvas backdrop');
+      assert.ok(
+        ['x', 'y', 'width', 'height'].every(
+          (side) => Math.abs(layout.layer[side] - layout.scene[side]) < 0.5,
+        ),
+        `the painted canvas must cover the scene (${JSON.stringify(layout)})`,
+      );
+      assert.equal(drawn.panes, 2, 'the canvas must draw the card and the drop');
+      assert.ok(
+        drawn.uploads >= 1 && drawn.draws >= 1,
+        `the glass must upload and draw the painting (${JSON.stringify(drawn)})`,
+      );
+
+      return { ...drawn, layer: layout.layer };
+    });
+
+    if (results['F31 a painted scene draws with webgl']?.failed) return;
+
+    await run(engine, 'F33 a repaint reaches the glass', results, async () => {
+      const { png: before, clip } = await sceneShot(
+        page,
+        `${engine}-painted-before.png`,
+        paintedScene,
+      );
+
+      // The sun climbs about 20 px through the drop.
+      const frames = await page.evaluate(async () => {
+        const { uploads } = window.__painted;
+        const count = uploads.length;
+        let waited = 0;
+
+        window.scrollBy({ top: 150, behavior: 'instant' });
+
+        while (uploads.length === count && waited < 30) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          waited += 1;
+        }
+
+        return waited;
+      });
+
+      await settle(page, paintedScene);
+
+      const { png: after, clip: moved } = await sceneShot(
+        page,
+        `${engine}-painted-after.png`,
+        paintedScene,
+      );
+
+      const { drop } = await paintedLayout(page, moved);
+
+      const [glass] = await analyse(statsPage, { a: before, b: after }, [
+        {
+          type: 'diff',
+          only: [
+            {
+              cx: drop.x + drop.width / 2,
+              cy: drop.y + drop.height / 2,
+              r: drop.width * 0.4,
+            },
+          ],
+        },
+      ]);
+
+      assert.equal(moved.width, clip.width, 'the scene keeps its size while the page scrolls');
+      assert.ok(frames <= 4, `the repaint must reach the glass within a few frames (${frames})`);
+      assert.ok(
+        glass.meanDiff > 4,
+        `the glass must refract the new painting (${glass.meanDiff.toFixed(2)})`,
+      );
+
+      return { frames, glass: Number(glass.meanDiff.toFixed(2)) };
+    });
+
+    await run(engine, 'F34 backdropFps paces the repaints', results, async () => {
+      const pace = await paintedRates(page, 2_000, true);
+
+      // A loaded machine delivers fewer frames, counted here for every loop on the page; a
+      // painter that skips every other frame of a smooth display still falls short.
+      assert.ok(
+        pace.paints >= Math.min(20, pace.frames / 5) && pace.paints <= 36,
+        `a 30 fps painter must paint about 30 times a second while it moves (${JSON.stringify(pace)})`,
+      );
+      assert.ok(
+        Math.abs(pace.uploads - pace.paints) <= 2,
+        `every repaint must reach the glass before the next one (${JSON.stringify(pace)})`,
+      );
+
+      return pace;
+    });
+
+    await run(engine, 'F36 an unchanged painting leaves the glass alone', results, async () => {
+      await settle(page, paintedScene);
+      const rest = await paintedRates(page, 1_000);
+
+      // A loaded machine runs animation frames slower than the painter's rate; a loop that
+      // stopped would not paint at all.
+      assert.ok(
+        rest.paints >= 10,
+        `the scene must keep asking its painter while on screen (${JSON.stringify(rest)})`,
+      );
+      assert.ok(
+        rest.uploads === 0 && rest.draws === 0,
+        `a painter that returns false must cause no upload and no draw (${JSON.stringify(rest)})`,
+      );
+
+      return rest;
+    });
+
+    await run(
+      engine,
+      'F35 painting stops off screen and under reduced motion',
+      results,
+      async () => {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.waitForTimeout(2_000);
+        const away = await paintedRates(page, 1_000);
+
+        // The page settles for a few frames after the jump; a running loop would add dozens.
+        assert.ok(
+          away.paints === 0 && away.frames <= 10,
+          `an off-screen painter must not be called or keep frames running (${JSON.stringify(away)})`,
+        );
+
+        const still = {};
+
+        for (const variant of [
+          { name: 'system', options: { reducedMotion: 'reduce' } },
+          { name: 'preference', options: { preferences: { reduceMotion: true } } },
+        ]) {
+          const reduced = await newContext(browser, variant.options);
+
+          try {
+            await instrument(reduced);
+            await instrumentPainted(reduced);
+            const view = await reduced.newPage();
+            await openPainted(view);
+            await waitForRenderer(view, paintedScene, 'webgl');
+            await placePainted(view, 600);
+            await settle(view, paintedScene);
+
+            const picture = () =>
+              view.evaluate((target) => {
+                const layer = document.querySelector(`${target} .lg-scene-backdrop`);
+
+                return { calls: window.__painted.paints.length, image: layer.toDataURL() };
+              }, paintedScene);
+
+            const first = await picture();
+            const resting = await paintedRates(view, 1_000);
+            const scrolling = await paintedRates(view, 1_000, true);
+            const last = await picture();
+
+            still[variant.name] = { calls: first.calls, resting, scrolling };
+            assert.ok(first.calls >= 1, `${variant.name}: the backdrop must still be painted once`);
+            assert.ok(
+              resting.paints === 0 && resting.frames <= 3 && scrolling.paints === 0,
+              `${variant.name}: reduced motion must stop the painter (${JSON.stringify(still[variant.name])})`,
+            );
+            assert.equal(
+              last.image,
+              first.image,
+              `${variant.name}: the painting must hold still under reduced motion`,
+            );
+          } finally {
+            await reduced.close();
+          }
+        }
+
+        return { away, still };
+      },
+    );
+  } finally {
+    const found = problems(log);
+    results.paintedConsole = log;
+
+    if (found.length)
+      failures.push(`${engine} painted console: ${found.map((entry) => entry.text).join(' | ')}`);
+
+    await context.close();
+  }
+}
+
+async function checkPaintedWithoutWebgl(engine, browser, statsPage, results) {
+  await run(engine, 'F32 without webgl the canvas shows the painting', results, async () => {
+    const context = await newContext(browser);
+
+    try {
+      await context.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+
+        HTMLCanvasElement.prototype.getContext = function patched(type, ...rest) {
+          return type === 'webgl2' ? null : getContext.call(this, type, ...rest);
+        };
+      });
+      await instrumentPainted(context);
+      const page = await context.newPage();
+      await openPainted(page);
+      await placePainted(page, 600);
+      await page.waitForFunction(() => window.__painted.paints.length > 0);
+      await page.waitForTimeout(300);
+
+      const { png, clip } = await sceneShot(page, `${engine}-painted-css.png`, paintedScene);
+      const layout = await paintedLayout(page, clip);
+      const renderer = await readRenderer(page, paintedScene);
+      const inner = { x: 24, y: 24, width: clip.width - 48, height: clip.height - 48 };
+
+      const [match, painting] = await analyse(
+        statsPage,
+        { a: png, b: await paintedPicture(page, clip) },
+        [
+          { type: 'diff', rect: inner, exclude: layout.panes.map((pane) => grow(pane, 40)) },
+          { type: 'steps', image: 'b', rect: inner },
+        ],
+      );
+
+      assert.equal(renderer.renderer, 'css', 'without WebGL2 the scene must keep its CSS glass');
+      assert.ok(
+        ['x', 'y', 'width', 'height'].every(
+          (side) => Math.abs(layout.layer[side] - layout.scene[side]) < 0.5,
+        ),
+        `the painted canvas must cover the scene (${JSON.stringify(layout)})`,
+      );
+      assert.ok(painting.max > 40, `the canvas must hold the painting (${painting.max})`);
+      assert.ok(
+        match.count > 10_000 && match.meanDiff < 3,
+        `the scene must show the painting itself (${match.meanDiff.toFixed(2)} over ${match.count} pixels)`,
+      );
+
+      return { renderer, meanDiff: Number(match.meanDiff.toFixed(2)), steps: painting.max };
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 async function checkReducedTransparency(engine, browser, results) {
   await run(engine, 'F8 reduced transparency turns the canvas off', results, async () => {
     const outcomes = {};
@@ -1734,20 +2452,31 @@ async function checkFlow(engine, browser, statsPage, results) {
       await waitForRenderer(page, scene, 'webgl');
       await startFlow(page);
       await page.waitForTimeout(500);
-      const running = await countFrames(page, 1_000);
+      const flowing = await countPacedFrames(page, 1_000);
       await page.evaluate(() =>
         window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
       );
       await page.waitForTimeout(1_500);
       const demo = await readRenderer(page, scene);
       const idle = await countFrames(page, 1_000);
+      const unloaded = await page.evaluate(() => window.__glassBrowserFrames(1_000));
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      // A loaded machine slows every page, so the floor follows what this page reaches
+      // without the scene drawing, and keeps 20 fps wherever the browser offers 27 or more.
+      const floor = Math.min(20, 0.75 * unloaded);
 
       assert.equal(demo.state, 'paused', `the offscreen scene must pause (${demo.state})`);
-      assert.ok(running > 20, `the flowing scene must animate (${running} frames per second)`);
+      assert.ok(
+        flowing.scene >= 0.9 * flowing.browser - 1,
+        `the flowing scene must draw every frame (${flowing.scene} of ${flowing.browser})`,
+      );
+      assert.ok(
+        flowing.scene >= floor,
+        `the flowing scene must animate at ${floor.toFixed(1)} frames per second or more (${flowing.scene}; ${unloaded} without the scene drawing)`,
+      );
       assert.ok(idle <= 3, `an offscreen scene must stop requesting frames (${idle} per second)`);
 
-      return { running, idle, demo };
+      return { flowing, unloaded, idle, demo };
     });
 
     if (results['F14 offscreen scenes pause']?.failed) return;
@@ -2742,12 +3471,203 @@ async function checkOptics(engine, browser, statsPage, results) {
       };
     });
 
+    await run(engine, 'F38 a domed face bows lines like a lens', results, async () => {
+      await addStyle(page, `${loneDrop} ${labDrop} { --lg-scene-tint: transparent !important; }`);
+      await setOptics(page, { Thickness: 'End' });
+      const { clip } = await sceneShot(page, null, labScene);
+      const drop = await dropCircle(page, clip);
+      const reach = drop.r - drop.bevel - 4;
+      const from = Math.round(drop.cy - reach);
+
+      // Where a bright line across the backdrop shows in the middle column of the face.
+      const lineAt = async (y, dome) => {
+        await setBackdrop(
+          page,
+          svg(
+            `<rect width="100%" height="100%" fill="#000"/><rect y="${y - 1}" width="100%" height="3" fill="#fff"/>`,
+            size.width,
+            size.height,
+          ),
+          labScene,
+        );
+        await setOptics(page, { Dome: dome });
+        const shot = await sceneShot(page, `${engine}-dome-${dome}-${Math.round(y)}.png`, labScene);
+
+        const [column] = await analyse(statsPage, { a: shot.png }, [
+          {
+            type: 'line',
+            axis: 'y',
+            at: Math.round(drop.cx),
+            from,
+            to: Math.round(drop.cy + reach),
+          },
+        ]);
+
+        return from + column.indexOf(Math.max(...column));
+      };
+
+      const below = drop.cy + reach * 0.3;
+      const offFlat = await lineAt(below, 'Home');
+      const offDomed = await lineAt(below, 'End');
+      const middleFlat = await lineAt(drop.cy, 'Home');
+      const middleDomed = await lineAt(drop.cy, 'End');
+
+      await resetLab(page);
+
+      assert.ok(
+        offDomed - offFlat >= 4,
+        `a dome must magnify a line off its centre outwards (flat at ${offFlat}, domed at ${offDomed})`,
+      );
+      assert.ok(
+        Math.abs(middleDomed - middleFlat) <= 1,
+        `a dome must leave a line through its centre in place (flat at ${middleFlat}, domed at ${middleDomed})`,
+      );
+
+      return { offFlat, offDomed, middleFlat, middleDomed };
+    });
+
+    await run(
+      engine,
+      'F39 a near eye sees thick glass in perspective as the page scrolls',
+      results,
+      async () => {
+        // The site's navigation would scroll over the scene.
+        await addStyle(
+          page,
+          `${loneDrop} ${labDrop} { --lg-scene-tint: transparent !important; } .site-nav { visibility: hidden !important; }`,
+        );
+        await setOptics(page, { Thickness: 'End', Dome: 'Home' });
+        const scrolled = await page.evaluate(() => window.scrollY);
+
+        // Scrolls the drop's centre to offset pixels below the middle of the viewport, then finds
+        // the row where a bright line through its centre shows in its middle column.
+        const lineAt = async (offset) => {
+          await page.evaluate(
+            ({ selector, offset }) => {
+              const box = document.querySelector(selector).getBoundingClientRect();
+              window.scrollBy(0, box.top + box.height / 2 - (window.innerHeight / 2 + offset));
+            },
+            { selector: labDrop, offset },
+          );
+          await settle(page, labScene);
+          const { clip } = await sceneShot(page, null, labScene);
+          const drop = await dropCircle(page, clip);
+          const reach = drop.r - drop.bevel - 4;
+          const from = Math.round(drop.cy - reach);
+
+          await setBackdrop(
+            page,
+            svg(
+              `<rect width="100%" height="100%" fill="#000"/><rect y="${drop.cy - 1}" width="100%" height="3" fill="#fff"/>`,
+              size.width,
+              size.height,
+            ),
+            labScene,
+          );
+
+          const shot = await sceneShot(
+            page,
+            `${engine}-viewer-${strays.length}-${offset}.png`,
+            labScene,
+          );
+
+          // The far side, where the drop's rim faces away from the eye in the middle of the view.
+          const awayFromEye = await page.evaluate((selector) => {
+            const box = document.querySelector(selector).getBoundingClientRect();
+
+            return box.left + box.width / 2 < window.innerWidth / 2 ? -1 : 1;
+          }, labDrop);
+
+          const top = Math.round(drop.cy - drop.r);
+          const bottom = Math.round(drop.cy + drop.r);
+
+          // The drop and the wall it shows from the side, which reaches up to 90 pixels out.
+          const [column, farColumn, speckle] = await analyse(statsPage, { a: shot.png }, [
+            {
+              type: 'line',
+              axis: 'y',
+              at: Math.round(drop.cx),
+              from,
+              to: Math.round(drop.cy + reach),
+            },
+            {
+              type: 'line',
+              axis: 'y',
+              at: Math.round(drop.cx + awayFromEye * drop.r * 0.8),
+              from: top,
+              to: bottom,
+            },
+            { type: 'speckle', only: [{ cx: drop.cx, cy: drop.cy, r: drop.r + 90 }] },
+          ]);
+
+          const middle = from + column.indexOf(Math.max(...column));
+
+          strays.push(speckle);
+          farSide.push(top + farColumn.indexOf(Math.max(...farColumn)) - middle);
+
+          return middle - Math.round(drop.cy);
+        };
+
+        const strays = [];
+        const farSide = [];
+        const far = await lineAt(150);
+
+        // 400 pixels away.
+        await setOptic(page, 'Viewer', 'Home');
+
+        for (let step = 0; step < 8; step += 1) await setOptic(page, 'Viewer', 'ArrowRight');
+        await page.mouse.move(1, 1);
+
+        const below = await lineAt(150);
+        const above = await lineAt(-150);
+
+        await page.evaluate((y) => window.scrollTo(0, y), scrolled);
+
+        await resetLab(page);
+
+        assert.ok(
+          Math.abs(far) <= 1,
+          `from infinitely far a flat face must show the line in place (moved ${far})`,
+        );
+        // Seen at an angle, the slab raises what lies under it toward the eye, so it shows further
+        // from the middle of the view.
+        assert.ok(below >= 4, `glass below the eye must show the line lower (moved ${below})`);
+        assert.ok(above <= -4, `glass above the eye must show the line higher (moved ${above})`);
+
+        // A horizontal line through the middle crosses the rim where it tilts only sideways, so
+        // seen from infinitely far it stays straight. Seen from the side, light through the far
+        // rim heads outward and leaves through the far wall, so the line breaks away there.
+        assert.ok(
+          Math.abs(farSide[0]) <= 1,
+          `from infinitely far the line must stay straight across the rim (${farSide[0]})`,
+        );
+        assert.ok(
+          Math.abs(farSide[1]) >= 8 && Math.abs(farSide[2]) >= 8,
+          `light through the far rim must leave through its wall (moved ${farSide[1]} and ${farSide[2]})`,
+        );
+
+        for (const { count, at } of strays) {
+          // Light through glass varies smoothly or along lines, never in lone pixels. Light guided
+          // around the curved wall seen from 400 pixels away parts so finely that a few pixels
+          // still stand alone; a root solver that settles on the wrong point leaves dozens.
+          assert.ok(
+            count <= 12,
+            `glass must not leave stray pixels (${count}, first at ${at}; far, below, above: ${strays.map((stray) => stray.count).join(', ')})`,
+          );
+        }
+
+        return { far, below, above, farSide, strays: strays.map(({ count }) => count) };
+      },
+    );
+
     await run(engine, 'F25 extreme optics stay finite', results, async () => {
       const ends = {
         low: {
           Index: 'Home',
           Thickness: 'Home',
           Bevel: 'Home',
+          Dome: 'Home',
+          Viewer: 'Home',
           Dispersion: 'Home',
           Frost: 'Home',
           Merge: 'Home',
@@ -2756,6 +3676,8 @@ async function checkOptics(engine, browser, statsPage, results) {
           Index: 'End',
           Thickness: 'End',
           Bevel: 'End',
+          Dome: 'End',
+          Viewer: 'End',
           Dispersion: 'End',
           Frost: 'End',
           Merge: 'End',
@@ -2764,6 +3686,8 @@ async function checkOptics(engine, browser, statsPage, results) {
           Index: 'End',
           Thickness: 'End',
           Bevel: 'Home',
+          Dome: 'End',
+          Viewer: 'End',
           Dispersion: 'End',
           Frost: 'Home',
           Merge: 'Home',
@@ -2929,8 +3853,97 @@ async function checkOptics(engine, browser, statsPage, results) {
   }
 }
 
+// The demo card's description becomes a well: a pocket lowered into the card's glass whose rim,
+// just outside the paragraph, bends the backdrop like a groove cut into the block. Glass away from
+// it stays as it was, and taking the attribute away restores it.
+async function checkWells(engine, browser, statsPage, results) {
+  const context = await newContext(browser);
+  const log = [];
+  const card = `${scene} .glassy-scene-example-card`;
+  const text = `${card} p:last-of-type`;
+
+  try {
+    await instrument(context);
+    const page = await context.newPage();
+    watchConsole(page, log);
+    await openDemo(page);
+    await waitForRenderer(page, scene, 'webgl');
+    await setBackdrop(page, backdrops.mono);
+
+    await run(engine, 'F37 a well bends the glass around its element', results, async () => {
+      const { png: before, clip } = await sceneShot(page, `${engine}-well-before.png`);
+      const element = await boxOf(page, text);
+      const pane = await boxOf(page, card);
+
+      const local = (rect) => ({
+        x: rect.x - clip.x,
+        y: rect.y - clip.y,
+        width: rect.width,
+        height: rect.height,
+      });
+
+      const mark = (present) =>
+        page.locator(text).evaluate((node, on) => {
+          node.style.setProperty('--lg-scene-well-depth', '14px');
+          node.style.setProperty('--lg-scene-well-bevel', '8px');
+
+          if (on) node.setAttribute('data-lg-scene-well', '');
+          else node.removeAttribute('data-lg-scene-well');
+        }, present);
+
+      await mark(true);
+      await settle(page);
+
+      const { png: after } = await sceneShot(page, `${engine}-well-after.png`);
+
+      await mark(false);
+      await settle(page);
+
+      const { png: restored } = await sceneShot(page, `${engine}-well-restored.png`);
+
+      const [rim, distant] = await analyse(statsPage, { a: before, b: after }, [
+        { type: 'diff', rect: local(grow(element, 8)), exclude: [local(element)] },
+        { type: 'diff', rect: local(pane), exclude: [local(grow(element, 14))] },
+      ]);
+
+      const [back] = await analyse(statsPage, { a: before, b: restored }, [
+        { type: 'diff', rect: local(grow(pane, 4)) },
+      ]);
+
+      assert.ok(
+        rim.meanDiff > 6,
+        `a well must bend the backdrop along its rim (${rim.meanDiff.toFixed(2)})`,
+      );
+      assert.ok(
+        distant.meanDiff < 1.5,
+        `glass away from the well must not change (${distant.meanDiff.toFixed(2)})`,
+      );
+      assert.ok(
+        back.meanDiff < 1,
+        `removing the well must restore the glass (${back.meanDiff.toFixed(2)})`,
+      );
+
+      return {
+        rim: Number(rim.meanDiff.toFixed(2)),
+        distant: Number(distant.meanDiff.toFixed(2)),
+        restored: Number(back.meanDiff.toFixed(2)),
+      };
+    });
+  } finally {
+    const found = problems(log);
+
+    if (found.length)
+      failures.push(`${engine} wells console: ${found.map((entry) => entry.text).join(' | ')}`);
+
+    await context.close();
+  }
+}
+
 async function checkScene(engine, browser, statsPage, results) {
   await checkDemo(engine, browser, statsPage, results);
+  await checkPaneContents(engine, browser, statsPage, results);
+  await checkPaintedBackdrop(engine, browser, statsPage, results);
+  await checkWells(engine, browser, statsPage, results);
   await checkOptics(engine, browser, statsPage, results);
   await checkReducedTransparency(engine, browser, results);
   await checkMissingWebgl(engine, browser, results);
@@ -3110,8 +4123,20 @@ try {
     try {
       if (suites.has('scene')) await checkScene(engine, browser, statsPage, results);
 
+      if (suites.has('panes') && !suites.has('scene'))
+        await checkPaneContents(engine, browser, statsPage, results);
+
+      if (suites.has('painted') && !suites.has('scene'))
+        await checkPaintedBackdrop(engine, browser, statsPage, results);
+
+      if (suites.has('wells') && !suites.has('scene'))
+        await checkWells(engine, browser, statsPage, results);
+
       if (suites.has('backdrops') && !suites.has('scene'))
         await checkBackdropRequests(engine, browser, results);
+
+      if (suites.has('optics') && !suites.has('scene'))
+        await checkOptics(engine, browser, statsPage, results);
 
       if (suites.has('scene') || suites.has('contracts'))
         await checkAlphaContract(engine, browser, statsPage, results);
@@ -3141,7 +4166,9 @@ for (const [engine, results] of Object.entries(manifest.engines)) {
       name === 'console' ||
       name === 'flowConsole' ||
       name === 'homeConsole' ||
-      name === 'labConsole'
+      name === 'labConsole' ||
+      name === 'panesConsole' ||
+      name === 'paintedConsole'
     )
       continue;
 

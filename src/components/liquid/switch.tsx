@@ -4,9 +4,9 @@ import * as SwitchPrimitive from '@radix-ui/react-switch';
 import clsx from 'clsx';
 import { forwardRef, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
-import { motionReduced } from './internal/liquid-motion';
+import { motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
-import { useCapsuleLensFilter } from './internal/use-refraction-filter';
+import { useCapsuleLensFilter } from '../../../registry/glassyui/lib/use-refraction-filter';
 import { useOptionalPreferences } from './provider';
 
 export type GlassSwitchProps = React.ComponentPropsWithoutRef<typeof SwitchPrimitive.Root> & {

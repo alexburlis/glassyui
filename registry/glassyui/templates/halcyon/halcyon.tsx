@@ -14,6 +14,7 @@ import { GlassBadge } from '../../glass-badge';
 import { GlassButton } from '../../glass-button';
 import { GlassHeader } from '../../glass-header';
 import { GlassPanel } from '../../glass-panel';
+import { GlassScene } from '../../glass-scene';
 import { GlassScrollArea } from '../../glass-scroll-area';
 import { GlassSheet, GlassSheetContent, GlassSheetTitle } from '../../glass-sheet';
 import {
@@ -24,7 +25,8 @@ import {
 } from '../../glass-toast';
 import { Countdown } from './countdown';
 import { FeatureTiles } from './feature-tiles';
-import { HeroArt, useHeroArt } from './hero-art';
+import { useFooterArt, useFooterPainter } from './footer-art';
+import { useHeroArt, useHeroPainter } from './hero-art';
 import {
   ArrowIcon,
   CheckIcon,
@@ -104,39 +106,6 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>) {
   return onScreen;
 }
 
-/** Rests the footer's horizon on the countdown, two thirds of the way down its panes. */
-function useFooterHorizon(footerRef: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const footer = footerRef.current;
-    const countdown = footer?.querySelector<HTMLElement>('.halcyon-countdown');
-    const unit = countdown?.firstElementChild;
-
-    if (!footer || !countdown || !(unit instanceof HTMLElement)) return;
-
-    let frame = 0;
-
-    const layout = () => {
-      footer.style.setProperty(
-        '--halcyon-footer-horizon',
-        `${Math.round(countdown.offsetTop + unit.offsetHeight * 0.64)}px`,
-      );
-    };
-
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(layout);
-    });
-
-    observer.observe(footer);
-    layout();
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [footerRef]);
-}
-
 function Brand({ small }: { small?: boolean }) {
   return (
     <>
@@ -211,10 +180,19 @@ export function Halcyon({ onJoin }: { onJoin?: JoinWaitlist }) {
   const waitlistSlotRef = useRef<HTMLDivElement>(null);
   const waitlistRef = useRef<WaitlistHandle>(null);
   const footerActionRef = useRef<HTMLButtonElement>(null);
-  const footerRef = useRef<HTMLElement>(null);
+  const footerSceneRef = useRef<HTMLDivElement>(null);
   const art = useHeroArt(heroRef, waitlistSlotRef);
+  const heroPainter = useHeroPainter(art);
+  const footerArt = useFooterArt(footerSceneRef);
+  const footerPainter = useFooterPainter(footerArt);
+  // The aurora rises in at full pace, then only its slow sway moves, which needs few frames.
+  const [dawnDone, setDawnDone] = useState(false);
 
-  useFooterHorizon(footerRef);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDawnDone(true), 2400);
+
+    return () => window.clearTimeout(timer);
+  }, []);
   const waitlistOnScreen = useOnScreen(waitlistSlotRef);
   const footerActionOnScreen = useOnScreen(footerActionRef);
   const [joined, setJoined] = useState(false);
@@ -303,33 +281,49 @@ export function Halcyon({ onJoin }: { onJoin?: JoinWaitlist }) {
             className="halcyon-hero"
             id="top"
           >
-            <HeroArt art={art} />
-            <div className="halcyon-wrap halcyon-hero-inner">
-              <GlassBadge className="halcyon-hero-chip" dot>
-                Private beta · Invites from 12 January
-              </GlassBadge>
-              <h1 className="halcyon-hero-title" id="halcyon-hero-title">
-                <span className="halcyon-line">Let your week</span>
-                <span className="halcyon-line">
-                  arrange <em>itself</em>.
-                </span>
-              </h1>
-              <p className="halcyon-hero-sub">
-                Halcyon books, moves and protects your meetings, so your best hours stay yours.
-              </p>
-              <div ref={waitlistSlotRef} className="halcyon-waitlist-slot">
-                <WaitlistForm
-                  ref={waitlistRef}
-                  onJoin={onJoin}
-                  onJoinedChange={setJoined}
-                  onNotice={notify}
-                />
+            <GlassScene
+              backdrop={heroPainter}
+              backdropFps={dawnDone ? 12 : 60}
+              className="halcyon-hero-scene"
+              optics={{
+                bevel: 34,
+                dome: 0.8,
+                viewer: 2688,
+                thickness: 72,
+                ior: 1.5,
+                dispersion: 0.25,
+                frost: 0.5,
+                specular: 1,
+                merge: 0,
+              }}
+            >
+              <div className="halcyon-wrap halcyon-hero-inner">
+                <GlassBadge className="halcyon-hero-chip" dot>
+                  Private beta · Invites from 12 January
+                </GlassBadge>
+                <h1 className="halcyon-hero-title" id="halcyon-hero-title">
+                  <span className="halcyon-line">Let your week</span>
+                  <span className="halcyon-line">
+                    arrange <em>itself</em>.
+                  </span>
+                </h1>
+                <p className="halcyon-hero-sub">
+                  Halcyon books, moves and protects your meetings, so your best hours stay yours.
+                </p>
+                <div ref={waitlistSlotRef} className="halcyon-waitlist-slot">
+                  <WaitlistForm
+                    ref={waitlistRef}
+                    onJoin={onJoin}
+                    onJoinedChange={setJoined}
+                    onNotice={notify}
+                  />
+                </div>
               </div>
-            </div>
-            <a className="halcyon-hero-more" href="#what">
-              What it will do
-              <DownIcon />
-            </a>
+              <a className="halcyon-hero-more" href="#what">
+                What it will do
+                <DownIcon />
+              </a>
+            </GlassScene>
           </section>
 
           <FeatureTiles />
@@ -337,26 +331,9 @@ export function Halcyon({ onJoin }: { onJoin?: JoinWaitlist }) {
           <section aria-labelledby="halcyon-note-title" className="halcyon-note" id="note">
             <div aria-hidden className="halcyon-note-art" />
             <div className="halcyon-wrap halcyon-note-grid">
-              <div className="halcyon-note-side">
-                <h2 className="halcyon-eyebrow" id="halcyon-note-title">
-                  A note from the founders
-                </h2>
-                <dl className="halcyon-stats">
-                  <StatCounter
-                    count={212}
-                    from={120}
-                    label="People in the private beta since June"
-                    spoken="212"
-                  />
-                  <StatCounter
-                    count={230}
-                    from={110}
-                    hoursAndMinutes
-                    label="Median time each person got back a week"
-                    spoken="3 hours 50 minutes"
-                  />
-                </dl>
-              </div>
+              <h2 className="halcyon-eyebrow halcyon-note-title" id="halcyon-note-title">
+                A note from the founders
+              </h2>
               <figure className="halcyon-note-body">
                 <blockquote className="halcyon-note-quote halcyon-reveal-text">
                   <p>
@@ -385,6 +362,21 @@ export function Halcyon({ onJoin }: { onJoin?: JoinWaitlist }) {
                   </GlassButton>
                 </figcaption>
               </figure>
+              <dl className="halcyon-stats">
+                <StatCounter
+                  count={212}
+                  from={120}
+                  label="People in the private beta since June"
+                  spoken="212"
+                />
+                <StatCounter
+                  count={230}
+                  from={110}
+                  hoursAndMinutes
+                  label="Median time each person got back a week"
+                  spoken="3 hours 50 minutes"
+                />
+              </dl>
             </div>
           </section>
 
@@ -422,77 +414,85 @@ export function Halcyon({ onJoin }: { onJoin?: JoinWaitlist }) {
           </section>
         </main>
 
-        <footer
-          ref={footerRef}
-          aria-labelledby="halcyon-launch-title"
-          className="halcyon-footer"
-          id="launch"
-        >
-          <div aria-hidden className="halcyon-footer-art">
-            <div className="halcyon-footer-sky" />
-            <div className="halcyon-footer-sea" />
-            <div className="halcyon-footer-horizon" />
-          </div>
-          <div className="halcyon-wrap halcyon-footer-inner">
-            <h2 className="halcyon-footer-title" id="halcyon-launch-title">
-              Invites <em>begin</em> in
-            </h2>
-            <Countdown labelledBy="halcyon-launch-title" target={LAUNCH} />
-            <p className="halcyon-footer-date">
-              <span>12 January 2027 at 9:00, your time.</span>{' '}
-              <span>First come, first invited.</span>
-            </p>
-            <GlassButton
-              ref={footerActionRef}
-              className="halcyon-button-xl halcyon-footer-action"
-              variant="prominent"
-              onClick={goToField}
-            >
-              {joined ? 'See my place' : 'Save my place'}
-            </GlassButton>
-            <div className="halcyon-footer-base">
-              <a className="halcyon-brand" href="#top">
-                <Brand small />
-              </a>
-              <nav aria-label="Footer">
-                <ul className="halcyon-footer-links">
-                  <li>
-                    <button
-                      aria-expanded={sheetOpen && doc === 'note'}
-                      aria-haspopup="dialog"
-                      className="halcyon-footer-link"
-                      type="button"
-                      onClick={(event) => openDoc('note', event.currentTarget)}
-                    >
-                      The note
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      aria-expanded={sheetOpen && doc === 'privacy'}
-                      aria-haspopup="dialog"
-                      className="halcyon-footer-link"
-                      type="button"
-                      onClick={(event) => openDoc('privacy', event.currentTarget)}
-                    >
-                      Privacy
-                    </button>
-                  </li>
-                  <li>
-                    <a className="halcyon-footer-link" href="#faq">
-                      Questions
-                    </a>
-                  </li>
-                  <li>
-                    <a className="halcyon-footer-link" href="mailto:hello@halcyon.example">
-                      hello@halcyon.example
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-              <p className="halcyon-footer-legal">© 2026 Halcyon Labs, Lisbon</p>
+        <footer aria-labelledby="halcyon-launch-title" className="halcyon-footer" id="launch">
+          <GlassScene
+            ref={footerSceneRef}
+            backdrop={footerPainter}
+            backdropFps={30}
+            className="halcyon-footer-scene"
+            optics={{
+              bevel: 32,
+              dome: 0.8,
+              viewer: 2688,
+              thickness: 68,
+              ior: 1.5,
+              dispersion: 0.25,
+              frost: 1,
+              specular: 1,
+              merge: 0,
+            }}
+          >
+            <div className="halcyon-wrap halcyon-footer-inner">
+              <h2 className="halcyon-footer-title" id="halcyon-launch-title">
+                Invites <em>begin</em> in
+              </h2>
+              <Countdown labelledBy="halcyon-launch-title" target={LAUNCH} />
+              <p className="halcyon-footer-date">
+                <span>12 January 2027 at 9:00, your time.</span>{' '}
+                <span>First come, first invited.</span>
+              </p>
+              <GlassButton
+                ref={footerActionRef}
+                className="halcyon-button-xl halcyon-footer-action"
+                variant="prominent"
+                onClick={goToField}
+              >
+                {joined ? 'See my place' : 'Save my place'}
+              </GlassButton>
+              <div className="halcyon-footer-base">
+                <a className="halcyon-brand" href="#top">
+                  <Brand small />
+                </a>
+                <nav aria-label="Footer">
+                  <ul className="halcyon-footer-links">
+                    <li>
+                      <button
+                        aria-expanded={sheetOpen && doc === 'note'}
+                        aria-haspopup="dialog"
+                        className="halcyon-footer-link"
+                        type="button"
+                        onClick={(event) => openDoc('note', event.currentTarget)}
+                      >
+                        The note
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        aria-expanded={sheetOpen && doc === 'privacy'}
+                        aria-haspopup="dialog"
+                        className="halcyon-footer-link"
+                        type="button"
+                        onClick={(event) => openDoc('privacy', event.currentTarget)}
+                      >
+                        Privacy
+                      </button>
+                    </li>
+                    <li>
+                      <a className="halcyon-footer-link" href="#faq">
+                        Questions
+                      </a>
+                    </li>
+                    <li>
+                      <a className="halcyon-footer-link" href="mailto:hello@halcyon.example">
+                        hello@halcyon.example
+                      </a>
+                    </li>
+                  </ul>
+                </nav>
+                <p className="halcyon-footer-legal">© 2026 Halcyon Labs, Lisbon</p>
+              </div>
             </div>
-          </div>
+          </GlassScene>
         </footer>
 
         <GlassSheet open={sheetOpen} onOpenChange={setSheetOpen}>

@@ -3119,6 +3119,7 @@
         "@glassyui/glass-input",
         "@glassyui/glass-panel",
         "@glassyui/glass-progress",
+        "@glassyui/glass-scene",
         "@glassyui/glass-scroll-area",
         "@glassyui/glass-segmented-control",
         "@glassyui/glass-sheet",
@@ -3156,6 +3157,11 @@
           "path": "registry/glassyui/templates/halcyon/hero-art.tsx",
           "type": "registry:component",
           "target": "components/glassyui/templates/halcyon/hero-art.tsx"
+        },
+        {
+          "path": "registry/glassyui/templates/halcyon/footer-art.tsx",
+          "type": "registry:component",
+          "target": "components/glassyui/templates/halcyon/footer-art.tsx"
         },
         {
           "path": "registry/glassyui/templates/halcyon/icons.tsx",

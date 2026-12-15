@@ -7,7 +7,7 @@ import { GlassAnimatedNumber } from './animated-number';
 import { GlassBadge } from './badge';
 import type { GlassBadgeTone } from './badge';
 import { GlassButton } from './button';
-import { motionReduced } from './internal/liquid-motion';
+import { motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { GlassPanel } from './panel';
 import { GlassSegmentedControl, GlassSegmentedControlItem } from './segmented-control';
 import './styles/pricing-table.css';

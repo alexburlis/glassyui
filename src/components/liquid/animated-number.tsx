@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { useAnnounce } from './internal/announcer';
-import { motionReduced } from './internal/liquid-motion';
+import { motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { useInView } from './internal/use-in-view';
 import './styles/animated-number.css';

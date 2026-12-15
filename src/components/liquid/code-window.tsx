@@ -6,7 +6,7 @@ import { Fragment, forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useS
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { GlassAppWindow } from './app-window';
 import { GlassCopyButton } from './copy-field';
-import { motionReduced } from './internal/liquid-motion';
+import { motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { useInView } from './internal/use-in-view';
 import { GlassTabs, GlassTabsList, GlassTabsTrigger } from './tabs';

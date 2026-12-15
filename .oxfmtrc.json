@@ -2,6 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "ignorePatterns": [
     "public/r/",
+    "public/guides/shadcn-theme/palette-preview.css",
     "registry/glassyui-shadcn/*/*.tsx",
     "!registry/glassyui-shadcn/*/glassy-button-root.tsx",
     "fixtures/shadcn-theme-consumer/"

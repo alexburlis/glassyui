@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { mergeRefs } from './internal/merge-refs';
-import { useMagnifierFilter } from './internal/use-refraction-filter';
+import { useMagnifierFilter } from '../../../registry/glassyui/lib/use-refraction-filter';
 import { useOptionalPreferences } from './provider';
 
 type LensPoint = { x: number; y: number };

@@ -19,7 +19,7 @@ import type {
   ReactNode,
 } from 'react';
 import { GlassButton } from './button';
-import { createFrameLoop, motionReduced } from './internal/liquid-motion';
+import { createFrameLoop, motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { useInView } from './internal/use-in-view';
 import './styles/marquee.css';

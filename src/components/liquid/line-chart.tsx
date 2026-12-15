@@ -11,8 +11,13 @@ import type {
   ReactNode,
 } from 'react';
 import type { GlassBadgeTone } from './badge';
-import { createFrameLoop, createSpring, motionReduced, stepSpring } from './internal/liquid-motion';
-import type { FrameLoop } from './internal/liquid-motion';
+import {
+  createFrameLoop,
+  createSpring,
+  motionReduced,
+  stepSpring,
+} from '../../../registry/glassyui/lib/liquid-motion';
+import type { FrameLoop } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { useInView } from './internal/use-in-view';
 import { GlassPanel } from './panel';

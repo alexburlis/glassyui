@@ -4,8 +4,13 @@ import * as SliderPrimitive from '@radix-ui/react-slider';
 import clsx from 'clsx';
 import { forwardRef, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
-import { createFrameLoop, createSpring, motionReduced, stepSpring } from './internal/liquid-motion';
-import type { Spring } from './internal/liquid-motion';
+import {
+  createFrameLoop,
+  createSpring,
+  motionReduced,
+  stepSpring,
+} from '../../../registry/glassyui/lib/liquid-motion';
+import type { Spring } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 
 export type GlassSliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
