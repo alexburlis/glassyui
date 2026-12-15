@@ -9,8 +9,8 @@ import {
   LOGO_REVEAL_LENGTH,
   paintMark,
   readColour,
-} from './lib/logo-reveal-renderer';
-import type { LogoRevealRenderer } from './lib/logo-reveal-renderer';
+} from '../../../registry/glassyui/lib/logo-reveal-renderer';
+import type { LogoRevealRenderer } from '../../../registry/glassyui/lib/logo-reveal-renderer';
 import './styles/logo-reveal.css';
 
 export type GlassLogoRevealPlay = 'visible' | 'mount';

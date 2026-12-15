@@ -34,7 +34,12 @@
   `scripts/shadcn-theme-lens.mjs` and inlined as data: URLs by the same build;
   only Chromium draws it, so the lens rules sit in a block that only Chromium
   matches. The `/guides/shadcn-theme` guide documents it and shows images from
-  `public/guides/shadcn-theme`.
+  `public/guides/shadcn-theme`. Its palette preview reads a pasted palette's
+  colours only (`src/lib/shadcn-palette.ts`) and sets them on stock markup
+  (`src/components/docs/palette-preview-stock.tsx`) in a frame whose one
+  stylesheet, `public/guides/shadcn-theme/palette-preview.css`, is the new-york
+  template compiled with the installed item by `scripts/build-palette-preview.mjs`;
+  never edit that stylesheet by hand.
 - `registry/glassyui-shadcn` — the drop-in sets `glassy-ui-new-york` and
   `glassy-ui-base-nova`: Glassy UI's components with shadcn/ui's API. Each
   drop-in is shadcn/ui's stock file for its style with the same exports, props,
@@ -135,9 +140,21 @@
   fresh build. Rebuild only the Expo payloads with
   `node scripts/build-install-registry.mjs registry-native.json --output public/r/native`.
 - `pnpm theme:build` — rebuild the `glassy-theme` item and the two drop-in sets
-  from their sources, then the registry payloads. `node scripts/build-shadcn-theme.mjs --check`
+  from their sources, then the registry payloads and the palette preview's
+  stylesheet. `node scripts/build-shadcn-theme.mjs --check`
   fails when `registry.json` is stale; `pnpm check:registry` runs the same
-  comparison.
+  comparison. `node scripts/build-palette-preview.mjs --check` fails when
+  `public/guides/shadcn-theme/palette-preview.css` is stale.
+- `pnpm test:palette-input` — check that the `/guides/shadcn-theme` palette
+  preview's reader (`src/lib/shadcn-palette.ts`) takes only plain colours from
+  `:root` and `.dark` and rejects everything else visibly and quickly.
+- `pnpm check:palette-preview http://127.0.0.1:3000 [artifact-directory]` —
+  prove in Chrome, at desktop and mobile widths, that the guide's palette
+  preview draws pasted palettes with the actual theme in both modes, rejects
+  unsupported input, copies the tint override and install command, and sends no
+  request off the site or with the paste; then that WebKit and Firefox keep the
+  frost without the lens. Saves hashed screenshots and `result.json` (default:
+  `.artifacts/palette-preview`); `--baseline` records the guide before it.
 - `pnpm check:shadcn-theme [artifact-directory] [--fixture <name>]` — install
   the theme into clean copies of both stock fixtures, and of new-york in each
   colour theme in `fixtures/shadcn-theme-consumer/palettes.json` (fixtures
@@ -186,6 +203,13 @@
 - `pnpm check:keynote http://127.0.0.1:3000 [artifact-directory] turn-live` —
   focus on live edits, projected bubble dragging, screen identity and reversal
   at desktop and mobile widths in all three engines, plus reduced motion.
+- Artifact directories: most `check:*` and smoke scripts above default to
+  `.artifacts/<name>/` inside the checkout, which reached 1.5 GiB (`release-ui`
+  872 MB of PNGs, `android-stutter-evidence-20261026` 595 MB). Locally, pass
+  `~/scratch/glassyui/<thread-id>--<task>/<name>` as the artifact directory,
+  copy only the report and the screenshots you cite into thread storage, and
+  delete the scratch directory at closeout. CI keeps its explicit `.artifacts/`
+  paths. Use `--guide-images` only for images the guide ships.
 
 ## Coding style & naming conventions
 

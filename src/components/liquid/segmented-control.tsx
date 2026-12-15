@@ -3,7 +3,7 @@
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import clsx from 'clsx';
 import { forwardRef, useMemo, useRef } from 'react';
-import { useLiquidIndicator } from './internal/liquid-motion';
+import { useLiquidIndicator } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { GlassPanel } from './panel';
 

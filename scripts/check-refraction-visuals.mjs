@@ -25,7 +25,7 @@ const require = createRequire(import.meta.url);
 const {
   computeRefractionMapMetrics,
   MAX_REFRACTION_MAP_PIXELS,
-} = require('../src/components/liquid/internal/refraction-map.ts');
+} = require('../registry/glassyui/lib/refraction-map.ts');
 
 const baseUrl = process.argv[2];
 
@@ -1917,7 +1917,7 @@ async function auditHomepageScene() {
         );
       },
       null,
-      { timeout: 15_000 },
+      { polling: 100, timeout: 30_000 },
     );
 
   for (const [name, type] of Object.entries(engines)) {

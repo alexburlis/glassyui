@@ -2047,6 +2047,10 @@ async function readLensReach(settings) {
   });
 }
 
+// A full-page capture can leave the software renderer painting several large lenses.
+// Observe the DOM on a timer so keyboard assertions do not wait on a new animation frame.
+const deskStateWait = { polling: 50, timeout: 8_000 };
+
 // The thickness preference drives every lens: thicker glass has a wider rim that bends the
 // page further. The slider must set the preference, persist it and reshape the sheet's lens.
 async function assertThicknessControl(page, settings, capture) {
@@ -2073,7 +2077,7 @@ async function assertThicknessControl(page, settings, capture) {
       (expected) =>
         document.documentElement.style.getPropertyValue('--lg-glass-thickness').trim() === expected,
       value,
-      { timeout: 2_000 },
+      deskStateWait,
     );
     assert.equal(await rootThickness(), value, description);
   };
@@ -2100,7 +2104,7 @@ async function assertThicknessControl(page, settings, capture) {
         return scales.length > 0 && Math.max(...scales) > floor;
       },
       [await settings.elementHandle(), before * 1.15],
-      { timeout: 3_000 },
+      deskStateWait,
     );
   }
 
@@ -2170,14 +2174,14 @@ async function assertHomeSettingsFlow(page, audit, capture) {
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('role') === 'menuitem',
     null,
-    { timeout: 2_000 },
+    deskStateWait,
   );
   await page.keyboard.press('ArrowDown');
   // Radix moves roving focus in a timeout after the keydown.
   await page.waitForFunction(
     () => document.activeElement?.textContent?.trim() === 'Settings…',
     null,
-    { timeout: 2_000 },
+    deskStateWait,
   );
   await page.keyboard.press('Enter');
   await settings.waitFor({ state: 'visible' });
@@ -2669,6 +2673,9 @@ async function assertDefaultTheme() {
 
         try {
           const page = await context.newPage();
+          // Only the hydrated preferences provider sets quality. Its effect applies
+          // the theme too, independently of wallpaper and preview requests.
+          const hydrated = page.locator('html[data-lg-quality]');
           const label = `${engineName} on a ${system} system`;
           const theme = () => page.locator('html').getAttribute('data-lg-theme');
           console.log(`Release UI: default theme, ${label}.`);
@@ -2758,7 +2765,7 @@ async function assertDefaultTheme() {
           await page.goto(new URL('/', baseUrl).href, { waitUntil: 'domcontentloaded' });
           assert.equal(await theme(), 'light', `${label}: the first paint must be light`);
 
-          await page.waitForLoadState('networkidle');
+          await hydrated.waitFor({ state: 'attached' });
           assert.equal(await theme(), 'light', `${label}: hydration must keep light`);
           assert.equal(
             await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
@@ -2792,7 +2799,7 @@ async function assertDefaultTheme() {
           );
           await page.reload({ waitUntil: 'domcontentloaded' });
           assert.equal(await theme(), 'dark', `${label}: a saved dark must paint dark on reload`);
-          await page.waitForLoadState('networkidle');
+          await hydrated.waitFor({ state: 'attached' });
           assert.equal(await theme(), 'dark', `${label}: hydration must keep a saved dark`);
 
           await landHome(page);

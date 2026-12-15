@@ -13,9 +13,11 @@ import { CopyCodeBlock } from '@/components/docs/copy-code-block';
 import { DocsShell } from '@/components/docs/docs-shell';
 import { expoComponentsJson, expoTsconfigPaths } from '@/components/docs/expo-setup';
 import { getGuide, guides } from '@/components/docs/guide-data';
+import { PalettePreview } from '@/components/docs/palette-preview';
 import { nativeInstallCommand } from '@/lib/native-usage-source';
 import { installCommand } from '@/lib/install-command';
 import nativeRegistry from '../../../../registry-native.json';
+import registry from '../../../../registry.json';
 
 export function generateStaticParams() {
   return guides.map((guide) => ({ slug: guide.slug }));
@@ -132,6 +134,17 @@ function InstallationGuide() {
 
 const themeInstall = 'pnpm dlx shadcn@4.14.1 add @glassyui/glassy-theme';
 
+// The tint the installed theme sets in each mode, where the palette preview's Tint starts.
+function themeTint(mode: 'light' | 'dark') {
+  const item = registry.items.find((candidate) => candidate.name === 'glassy-theme');
+  const variables = item && 'cssVars' in item ? item.cssVars?.[mode] : undefined;
+  const tint = variables ? new Map(Object.entries(variables)).get('glassy-tint') : undefined;
+
+  if (!tint) throw new Error(`registry.json's glassy-theme item has no ${mode} --glassy-tint.`);
+
+  return Number.parseFloat(tint);
+}
+
 const dropinInstall = 'pnpm dlx shadcn@4.14.1 add @glassyui/glassy-ui-new-york --overwrite';
 
 const themeTokens = `:root {
@@ -230,6 +243,18 @@ function ShadcnThemeGuide() {
           page along their rims, using the lens of Glassy UI&rsquo;s own components. Coloured
           buttons, Safari and Firefox show the frost without the bend.
         </p>
+      </section>
+      <section aria-labelledby="preview-your-palette" className="docs-section">
+        <h2 id="preview-your-palette">Preview your palette</h2>
+        <p>
+          Paste your app&rsquo;s <code>globals.css</code>, or just its <code>:root</code> and{' '}
+          <code>.dark</code> blocks, to see stock shadcn/ui components in this theme with your
+          colours. Your CSS stays in this browser.
+        </p>
+        <PalettePreview
+          installCommand={themeInstall}
+          tint={{ light: themeTint('light'), dark: themeTint('dark') }}
+        />
       </section>
       <section className="docs-section">
         <h2>Which components change</h2>

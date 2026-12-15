@@ -4,7 +4,7 @@
 import clsx from 'clsx';
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes } from 'react';
-import { createPhoneDuoRenderer } from './lib/phone-duo-renderer';
+import { createPhoneDuoRenderer } from '../../../registry/glassyui/lib/phone-duo-renderer';
 import './styles/phone-duo.css';
 
 export type GlassPhoneDuoFinish = 'night-sky' | 'star-white';

@@ -14,8 +14,8 @@ import {
 } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { mergeRefs } from './internal/merge-refs';
-import { useGlassScenePane } from './internal/scene-context';
-import { useLensFilter } from './internal/use-refraction-filter';
+import { useGlassScenePane } from '../../../registry/glassyui/lib/scene-context';
+import { useLensFilter } from '../../../registry/glassyui/lib/use-refraction-filter';
 import { useOptionalPreferences } from './provider';
 
 export type ButtonVariant = 'primary' | 'prominent' | 'ghost' | 'soft';

@@ -3,7 +3,7 @@
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import clsx from 'clsx';
 import { useRef } from 'react';
-import { useLiquidIndicator } from './internal/liquid-motion';
+import { useLiquidIndicator } from '../../../registry/glassyui/lib/liquid-motion';
 import { GlassPanel } from './panel';
 
 const radixSlotProps = { asChild: true };

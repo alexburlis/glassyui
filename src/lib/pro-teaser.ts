@@ -13,7 +13,7 @@ export const PRO_OFFER: ProOffer = {
   earlyBirdCap: 100,
   earlyBirdOpen: false,
   earlyBirdPrice: 99,
-  templateCount: 12,
+  templateCount: 13,
   refundDays: 14,
   regularPrice: 199,
 };
@@ -51,4 +51,5 @@ export const PRO_TEMPLATE_TEASERS: readonly ProTemplateTeaser[] = [
     slug: 'cohort',
   },
   { kind: 'Landing page for a Mac app', name: 'Hush', slug: 'hush' },
+  { kind: 'Landing page for a video editor', name: 'FluxEdit', slug: 'flux-edit' },
 ];

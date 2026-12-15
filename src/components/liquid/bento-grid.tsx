@@ -12,7 +12,7 @@ import {
   useState,
 } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
-import { motionReduced } from './internal/liquid-motion';
+import { motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { useInView } from './internal/use-in-view';
 import { GlassPanel } from './panel';

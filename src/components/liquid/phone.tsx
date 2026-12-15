@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
-import { createFrameLoop, motionReduced } from './internal/liquid-motion';
+import { createFrameLoop, motionReduced } from '../../../registry/glassyui/lib/liquid-motion';
 import { mergeRefs } from './internal/merge-refs';
 import { useInView } from './internal/use-in-view';
 import './styles/phone.css';

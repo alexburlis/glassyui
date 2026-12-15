@@ -62,8 +62,10 @@ jobs:
         run: |
           pnpm registry:check-generated
           pnpm check:registry
+          node scripts/build-palette-preview.mjs --check
           pnpm check:dead-code
           pnpm test:braces-security
+          pnpm test:palette-input
           pnpm test:analytics-consent
           pnpm test:error-reports
           pnpm test:error-startup
@@ -202,6 +204,8 @@ jobs:
         run: |
           bash scripts/ci-server.sh start "$RUNNER_TEMP/glassyui-site"
           pnpm check:refraction-visuals http://127.0.0.1:3100 .artifacts/refraction-visuals
+          pnpm check:palette-preview http://127.0.0.1:3100 .artifacts/palette-preview
+          GLASS_ENGINES=chromium GLASS_SUITES=painted,backdrops pnpm check:glass-scene http://127.0.0.1:3100 .artifacts/glass-scene
       - name: Stop production server
         if: always()
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-site"
@@ -212,6 +216,8 @@ jobs:
           name: release-visuals-evidence
           path: |
             .artifacts/refraction-visuals
+            .artifacts/palette-preview
+            .artifacts/glass-scene
             .artifacts/ci-server.log
           if-no-files-found: ignore
           retention-days: 7

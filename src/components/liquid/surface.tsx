@@ -4,8 +4,11 @@ import clsx from 'clsx';
 import { Children, forwardRef, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { mergeRefs } from './internal/merge-refs';
-import { useGlassScenePane } from './internal/scene-context';
-import { useLensFilter, useRefractionFilter } from './internal/use-refraction-filter';
+import { useGlassScenePane } from '../../../registry/glassyui/lib/scene-context';
+import {
+  useLensFilter,
+  useRefractionFilter,
+} from '../../../registry/glassyui/lib/use-refraction-filter';
 import { useOptionalPreferences } from './provider';
 
 export type SurfaceRefraction = 'none' | 'soft' | 'strong';
