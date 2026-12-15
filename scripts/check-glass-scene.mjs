@@ -37,6 +37,7 @@ const supportedSuites = new Set([
   'scene',
   'panes',
   'painted',
+  'backdrops',
   'wells',
   'optics',
   'contracts',
@@ -2275,6 +2276,21 @@ async function loadBackdrop(browser, url, expected, allowOrigin) {
 
   try {
     if (allowOrigin) {
+      // The docs only load same-origin images. Model a consumer that also allows the
+      // mocked image host on this one test page, so the browser can test both CORS outcomes.
+      assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(baseUrl).hostname));
+      await context.route(new URL('/components/glass-scene', baseUrl).href, async (route) => {
+        const response = await route.fetch();
+        const headers = response.headers();
+        const policy = headers['content-security-policy'];
+        assert.match(policy, /img-src 'self'/);
+        headers['content-security-policy'] = policy.replace(
+          "img-src 'self'",
+          `img-src 'self' ${assetOrigin}`,
+        );
+        await route.fulfill({ response, headers });
+      });
+
       const body = fs.readFileSync(
         new URL('../public/wallpapers/lagoon-dark.svg', import.meta.url),
       );

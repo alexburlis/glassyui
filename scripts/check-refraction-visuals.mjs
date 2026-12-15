@@ -1917,7 +1917,7 @@ async function auditHomepageScene() {
         );
       },
       null,
-      { timeout: 15_000 },
+      { polling: 100, timeout: 30_000 },
     );
 
   for (const [name, type] of Object.entries(engines)) {

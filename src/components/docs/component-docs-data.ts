@@ -4199,7 +4199,6 @@ export function ActiveUsers() {
   label="API latency, last minute"
 />`,
       },
-      { title: 'Paint a moving backdrop', live: 'painted-backdrop' },
     ],
     api: [
       {
@@ -5460,6 +5459,7 @@ export default function Page() {
   return <SceneExample />;
 }`,
       },
+      { title: 'Paint a moving backdrop', live: 'painted-backdrop' },
     ],
     api: [
       {
