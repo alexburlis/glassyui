@@ -29,12 +29,13 @@ jobs:
       theme: ${{ steps.scope.outputs.theme }}
       dropins: ${{ steps.scope.outputs.dropins }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+          package-manager-cache: false
       - name: Select verification owners from Git history
         id: scope
         env:
@@ -48,7 +49,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
       - name: Check formatting and CI routing
@@ -75,7 +76,7 @@ jobs:
 
       - name: Upload CI routing report
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-routing-evidence
           path: .artifacts/ci-routing
@@ -89,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Check updates consent and signup
         run: pnpm check:updates .artifacts/updates
@@ -104,7 +105,7 @@ jobs:
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-site"
       - name: Upload failed install proof
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: install-smoke-evidence
           path: |
@@ -121,7 +122,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Build the site
         run: pnpm build
@@ -141,7 +142,7 @@ jobs:
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-site"
       - name: Upload failed smoke evidence
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-smokes-evidence
           path: |
@@ -161,7 +162,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Install WebKit and Firefox
         run: pnpm exec playwright install --with-deps firefox webkit
@@ -177,7 +178,7 @@ jobs:
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-site"
       - name: Upload failed install proof
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-install-evidence
           path: |
@@ -192,7 +193,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Install WebKit and Firefox
         run: pnpm exec playwright install --with-deps firefox webkit
@@ -211,7 +212,7 @@ jobs:
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-site"
       - name: Upload failed refraction evidence
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-visuals-evidence
           path: |
@@ -228,7 +229,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Install WebKit and Firefox
         run: pnpm exec playwright install --with-deps firefox webkit
@@ -273,7 +274,7 @@ jobs:
           fi
       - name: Upload failed material evidence
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-material-evidence
           path: |
@@ -304,7 +305,7 @@ jobs:
           - '1280:dark'
           - '1280:light'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Install WebKit and Firefox
         # Only the contracts open WebKit and Firefox.
@@ -324,7 +325,7 @@ jobs:
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-site"
       - name: Upload failed UI evidence
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-ui-evidence-${{ strategy.job-index }}
           path: |
@@ -339,7 +340,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Build the served native registry
         run: pnpm build
@@ -352,7 +353,7 @@ jobs:
         run: bash scripts/ci-server.sh stop "$RUNNER_TEMP/glassyui-native"
       - name: Upload failed Expo proof
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: expo-consumer-evidence
           path: |
@@ -373,7 +374,7 @@ jobs:
       matrix:
         check: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["theme new-york", "theme base-nova", "dropins new-york", "dropins base-nova"]' || '["install-only"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Install WebKit and Firefox
         if: matrix.check != 'install-only'
@@ -400,7 +401,7 @@ jobs:
           fi
       - name: Upload failed shadcn proof
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shadcn-consumer-evidence-${{ strategy.job-index }}
           path: |
@@ -427,7 +428,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Require every selected verification owner
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
