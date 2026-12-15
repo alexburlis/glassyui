@@ -1796,6 +1796,13 @@ async function openPainted(page) {
   await page.locator(paintedScene).scrollIntoViewIfNeeded();
 }
 
+// Position the example first. Its first visible frame can start a cold WebGL renderer.
+// settle checks the renderer, backdrop and idle state together.
+async function settlePainted(page) {
+  await placePainted(page, 600);
+  await settle(page, paintedScene);
+}
+
 // Scrolls the painted example's top to this far below the top of the window, so its sun stands
 // part way up behind the drop and the next scroll moves it there.
 function placePainted(page, top) {
@@ -1912,9 +1919,7 @@ async function checkPaintedBackdrop(engine, browser, statsPage, results) {
 
     await run(engine, 'F31 a painted scene draws with webgl', results, async () => {
       await openPainted(page);
-      await waitForRenderer(page, paintedScene, 'webgl');
-      await placePainted(page, 600);
-      await settle(page, paintedScene);
+      await settlePainted(page);
       const clip = roundClip(await boxOf(page, paintedScene));
       const layout = await paintedLayout(page, clip);
 
@@ -2064,9 +2069,7 @@ async function checkPaintedBackdrop(engine, browser, statsPage, results) {
             await instrumentPainted(reduced);
             const view = await reduced.newPage();
             await openPainted(view);
-            await waitForRenderer(view, paintedScene, 'webgl');
-            await placePainted(view, 600);
-            await settle(view, paintedScene);
+            await settlePainted(view);
 
             const picture = () =>
               view.evaluate((target) => {
