@@ -2673,6 +2673,9 @@ async function assertDefaultTheme() {
 
         try {
           const page = await context.newPage();
+          // Only the hydrated preferences provider sets quality. Its effect applies
+          // the theme too, independently of wallpaper and preview requests.
+          const hydrated = page.locator('html[data-lg-quality]');
           const label = `${engineName} on a ${system} system`;
           const theme = () => page.locator('html').getAttribute('data-lg-theme');
           console.log(`Release UI: default theme, ${label}.`);
@@ -2762,7 +2765,7 @@ async function assertDefaultTheme() {
           await page.goto(new URL('/', baseUrl).href, { waitUntil: 'domcontentloaded' });
           assert.equal(await theme(), 'light', `${label}: the first paint must be light`);
 
-          await page.waitForLoadState('networkidle');
+          await hydrated.waitFor({ state: 'attached' });
           assert.equal(await theme(), 'light', `${label}: hydration must keep light`);
           assert.equal(
             await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
@@ -2796,7 +2799,7 @@ async function assertDefaultTheme() {
           );
           await page.reload({ waitUntil: 'domcontentloaded' });
           assert.equal(await theme(), 'dark', `${label}: a saved dark must paint dark on reload`);
-          await page.waitForLoadState('networkidle');
+          await hydrated.waitFor({ state: 'attached' });
           assert.equal(await theme(), 'dark', `${label}: hydration must keep a saved dark`);
 
           await landHome(page);
