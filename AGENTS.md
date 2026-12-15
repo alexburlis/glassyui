@@ -309,6 +309,22 @@
   free-site consent. Add a separate loopback Pro base URL as the third argument
   for shared-cookie and checkout proof across the actual two applications.
 
+## Final shipping check
+
+- Before finishing, fetch the affected repositories and compare the intended
+  changes with GitHub `main` by content, including squash merges. Check open
+  PRs, local and remote branches, worktrees, staged and unstaged changes,
+  untracked files and stashes. Preserve unrelated work.
+- For each authorized deployment, verify required CI on the exact candidate,
+  confirm the deployed commit and live `x-glassyui-release` match the full
+  current `main` SHA, and exercise the changed production behavior. Recheck
+  `main` after verification. A green build alone cannot establish delivery.
+- In the final reply, report **Main**, **Production** and **Unmerged** for each
+  affected repository. Explicitly list outstanding work and its location,
+  including anything merged but still undeployed or unverified. Say **None**
+  when nothing remains. Identify historical or superseded work separately.
+  This check grants no permission to push, deploy or delete anything.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

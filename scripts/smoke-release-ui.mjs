@@ -131,10 +131,10 @@ async function expectText(locator, expected, description) {
   assert.equal((await locator.textContent())?.trim(), expected, description);
 }
 
-async function assertFocusReturned(page, trigger, description) {
+async function assertFocusReturned(page, trigger, description, wait = { timeout: 2_000 }) {
   const handle = await trigger.elementHandle();
   assert.ok(handle, `${description} trigger must remain mounted`);
-  await page.waitForFunction((node) => document.activeElement === node, handle, { timeout: 2_000 });
+  await page.waitForFunction((node) => document.activeElement === node, handle, wait);
 }
 
 // React commits some updates after the event returns, so poll before asserting.
@@ -2168,7 +2168,7 @@ async function assertHomeSettingsFlow(page, audit, capture) {
   await page.keyboard.press('Escape');
   await view.waitFor({ state: 'detached' });
   // Radix restores focus after unmount; let it finish before opening another menu.
-  await assertFocusReturned(page, viewTrigger, 'desk View menu closed with Escape');
+  await assertFocusReturned(page, viewTrigger, 'desk View menu closed with Escape', deskStateWait);
   await app.focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(
@@ -2189,7 +2189,7 @@ async function assertHomeSettingsFlow(page, audit, capture) {
   await settings.waitFor({ state: 'detached' });
   await assertBodyInteractive(page, 'the desk Settings sheet closed with Escape');
   // The Settings… item is gone, so focus returns to the menu that held it.
-  await assertFocusReturned(page, app, 'desk Settings sheet opened from the menu');
+  await assertFocusReturned(page, app, 'desk Settings sheet opened from the menu', deskStateWait);
 }
 
 // With motion allowed the home page opens with the keynote's opener (scripts/check-keynote.mjs
