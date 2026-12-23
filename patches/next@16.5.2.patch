@@ -1,7 +1,7 @@
 diff --git a/dist/build/templates/app-page-runtime.js b/dist/build/templates/app-page-runtime.js
 --- a/dist/build/templates/app-page-runtime.js
 +++ b/dist/build/templates/app-page-runtime.js
-@@ -478,5 +478,5 @@
+@@ -479,5 +479,5 @@
          };
          try {
 -            const varyHeader = routeModule.getVaryHeader(resolvedPathname, interceptionRoutePatterns);
@@ -11,7 +11,7 @@ diff --git a/dist/build/templates/app-page-runtime.js b/dist/build/templates/app
 diff --git a/dist/esm/build/templates/app-page-runtime.js b/dist/esm/build/templates/app-page-runtime.js
 --- a/dist/esm/build/templates/app-page-runtime.js
 +++ b/dist/esm/build/templates/app-page-runtime.js
-@@ -497,5 +497,5 @@
+@@ -506,5 +506,5 @@
          };
          try {
 -            const varyHeader = routeModule.getVaryHeader(resolvedPathname, interceptionRoutePatterns);
